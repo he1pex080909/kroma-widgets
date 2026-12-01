@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="app.kroma.widgets.WidgetConfigureActivity"
+    android:description="@string/widget_pill_desc"
+    android:initialLayout="@layout/kroma_app_widget"
+    android:minWidth="110dp"
+    android:minHeight="52dp"
+    android:minResizeWidth="55dp"
+    android:minResizeHeight="50dp"
+    android:previewImage="@drawable/widget_preview_pill"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

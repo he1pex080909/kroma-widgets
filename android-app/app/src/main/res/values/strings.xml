@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kroma</string>
+    <string name="widget_pill_name">Kroma · Atomic Капсула (2×1)</string>
+    <string name="widget_small_name">Kroma · Маленький (2×2)</string>
+    <string name="widget_medium_name">Kroma · Средний (4×2)</string>
+    <string name="widget_large_name">Kroma · Большой (4×4)</string>
+    <string name="widget_pill_desc">Компактная Atomic-капсула 2×1 под сетку OriginOS 7: часы, заряд, статус</string>
+    <string name="widget_small_desc">Квадратный виджет 2×2 с поддержкой Liquid Glass и сетки OriginOS 7</string>
+    <string name="widget_medium_desc">Широкий Bento-виджет 4×2: X-Panel, Liquid часы, погода, календарь или цитата</string>
+    <string name="widget_large_desc">Большой дашборд 4×4: полный календарь, Polaroid, X-Panel или чек-лист</string>
+</resources>

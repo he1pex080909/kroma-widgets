@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer Bento Frame Pill inside safe zone -->
+    <path
+        android:fillColor="#12141C"
+        android:strokeColor="#252938"
+        android:strokeWidth="1.4"
+        android:pathData="M34,24L74,24A10,10 0 0,1 84,34L84,74A10,10 0 0,1 74,84L34,84A10,10 0 0,1 24,74L24,34A10,10 0 0,1 34,24Z" />
+
+    <!-- Left Vertical Bento Tile (Stem of K) -->
+    <path
+        android:fillColor="#F4F5F8"
+        android:pathData="M34,30L43,30A4,4 0 0,1 47,34L47,74A4,4 0 0,1 43,78L34,78A4,4 0 0,1 30,74L30,34A4,4 0 0,1 34,30Z" />
+
+    <!-- Indicator dot inside stem -->
+    <path
+        android:fillColor="#090A0E"
+        android:pathData="M38.5,38.5m-2.6,0a2.6,2.6 0 1,1 5.2,0a2.6,2.6 0 1,1 -5.2,0" />
+
+    <!-- Upper-Right Chamfered Bento Tile (Upper Arm of K - Volt Lime) -->
+    <path
+        android:fillColor="#D4FF33"
+        android:pathData="M61,30L74,30A4,4 0 0,1 78,34L78,43A4,4 0 0,1 75.5,46.7L55.5,52A3,3 0 0,1 51.5,49.1L51.5,42A4,4 0 0,1 53.2,38.7L61,30Z" />
+
+    <!-- Lower-Right Chamfered Bento Tile (Lower Leg of K - International Coral) -->
+    <path
+        android:fillColor="#FF5A36"
+        android:pathData="M55.5,56L75.5,61.3A4,4 0 0,1 78,65L78,74A4,4 0 0,1 74,78L61,78L53.2,69.3A4,4 0 0,1 51.5,66L51.5,58.9A3,3 0 0,1 55.5,56Z" />
+</vector>

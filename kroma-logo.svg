@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#121520"/>
+      <stop offset="100%" stop-color="#090A0F"/>
+    </linearGradient>
+    <linearGradient id="rimSpec" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#282E42" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer OriginOS 7 Squircle -->
+  <rect x="8" y="8" width="240" height="240" rx="62" fill="url(#bgGrad)" stroke="url(#rimSpec)" stroke-width="4"/>
+
+  <!-- Subtle Dark Bento architectural grid -->
+  <path d="M68 12V244M128 12V244M188 12V244M12 68H244M12 128H244M12 188H244" stroke="#1B2030" stroke-width="1.5" stroke-opacity="0.55"/>
+
+  <!-- Left Vertical Bento Module (Stem of K) -->
+  <rect x="48" y="48" width="54" height="160" rx="18" fill="#F4F5F8"/>
+  <circle cx="75" cy="76" r="9" fill="#090A0F"/>
+  <rect x="64" y="168" width="22" height="22" rx="6" fill="#090A0F" fill-opacity="0.14"/>
+
+  <!-- Upper-Right Chamfered Bento Module (Upper Arm of K - Volt Lime) -->
+  <path d="M148 48H190C199.941 48 208 56.0589 208 66V92C208 99.8 202.9 106.7 195.4 108.9L129.4 126C121.6 128 114 122.1 114 114V88C114 83.4 115.8 79 119 75.7L148 48Z" fill="#D4FF33"/>
+
+  <!-- Lower-Right Chamfered Bento Module (Lower Leg of K - International Coral) -->
+  <path d="M129.4 134L195.4 151.1C202.9 153.3 208 160.2 208 168V190C208 199.941 199.941 208 190 208H148L119 180.3C115.8 177 114 172.6 114 168V146C114 137.9 121.6 132 129.4 134Z" fill="#FF5A36"/>
+
+  <!-- OriginOS 7 Cyan Pulse Node -->
+  <circle cx="118" cy="130" r="6" fill="#38BDF8"/>
+</svg>
