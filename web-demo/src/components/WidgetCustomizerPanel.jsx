@@ -13,9 +13,14 @@ import {
 } from '../data/presets';
 
 const TEMPLATE_STYLES = [
+  { id: 'pure_backdrop', title: 'Чистый Фон (без текста)' },
   { id: 'stacked_duo_clock', title: 'Дуотон Часы (2 яруса)' },
+  { id: 'clock_word_ru', title: 'Словесные Часы' },
+  { id: 'clock_orbital_rings', title: 'Орбитальные Кольца' },
   { id: 'frosted_ring_status', title: 'Кольцо Стекло + Дата' },
   { id: 'origin_liquid_clock', title: 'Origin Liquid Часы' },
+  { id: 'origin_music_vinyl', title: 'Origin Винил Плеер' },
+  { id: 'origin_zen_sphere', title: 'Origin Сфера Фокус' },
   { id: 'atomic_capsule', title: 'Atomic Капсула' },
   { id: 'origin_vibe_badge', title: 'Origin Стикер' },
   { id: 'digital_bento', title: 'Bento Цифровые' },
@@ -23,14 +28,26 @@ const TEMPLATE_STYLES = [
   { id: 'analog_swiss', title: 'Аналоговые' },
   { id: 'dot_matrix', title: 'Dot-Matrix' },
   { id: 'xpanel_command', title: 'X-Panel Центр' },
+  { id: 'xpanel_equalizer', title: 'X-Panel LED Спектр' },
+  { id: 'battery_ecosystem', title: 'Экосистема 4 Заряда' },
   { id: 'battery_radial', title: 'Заряд Кольцо' },
   { id: 'calendar_month', title: 'Календарь Месяц' },
   { id: 'calendar_card', title: 'Дата + Неделя' },
+  { id: 'calendar_agenda', title: 'Расписание Таймлайн' },
+  { id: 'calendar_year_dots', title: 'Матрица 365 Точек' },
   { id: 'weather_forecast', title: 'Метео Прогноз' },
+  { id: 'weather_sun_arc', title: 'Солнечная Дуга' },
+  { id: 'weather_duo_giant', title: 'Погода Дуотон' },
   { id: 'photo_polaroid', title: 'Polaroid Рамка' },
+  { id: 'photo_film_strip', title: 'Киноплёнка 35mm' },
+  { id: 'photo_vinyl_sleeve', title: 'Винил Обложка' },
   { id: 'photo_frame', title: 'Арт-Рамка' },
   { id: 'countdown_event', title: 'Обратный Отсчёт' },
+  { id: 'countdown_ring', title: 'Кольцо Отсчёта' },
+  { id: 'countdown_board', title: 'Табло Дни:Часы:Мин' },
   { id: 'quote_editorial', title: 'Цитата' },
+  { id: 'quote_terminal', title: 'Окно Terminal' },
+  { id: 'quote_habit_week', title: 'Трекер Привычек' },
   { id: 'notes_checklist', title: 'Чек-лист' },
 ];
 
@@ -216,8 +233,61 @@ export function WidgetCustomizerPanel({
       <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
         {tab === 0 && (
           <>
+            <div
+              style={{
+                background: 'rgba(56,189,248,0.10)',
+                border: '1px solid rgba(56,189,248,0.42)',
+                borderRadius: 13,
+                padding: 10,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              <Label>🖼 СВОЙ ФОН В ЭТО ОФОРМЛЕНИЕ (ДЛЯ ЛЮБОГО ВИДЖЕТА)</Label>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <label
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    background: '#38BDF8',
+                    color: '#07090E',
+                    padding: '9px 12px',
+                    borderRadius: 11,
+                    fontWeight: 800,
+                    fontSize: 12,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span>📷 {config.photoDataUrl ? 'Заменить свой фон' : 'Вставить свой фон (Фото / Обои)'}</span>
+                  <input type="file" accept="image/*" onChange={handleFileUpload} style={{ display: 'none' }} />
+                </label>
+                {config.photoDataUrl && (
+                  <PillBtn active={false} onClick={() => update({ photoDataUrl: '', bgMode: 'LIQUID_GLASS' })}>
+                    Убрать
+                  </PillBtn>
+                )}
+              </div>
+              {(config.photoDataUrl || config.bgMode === 'PHOTO') && (
+                <>
+                  <Label>ЗАТЕМНЕНИЕ ФОНА ПОД ТЕКСТОМ: {Math.round(config.bgDimming * 100)}%</Label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="0.75"
+                    step="0.02"
+                    value={config.bgDimming}
+                    onChange={(e) => update({ bgDimming: parseFloat(e.target.value) })}
+                  />
+                </>
+              )}
+            </div>
+
             <div>
-              <Label>РЕЖИМ ПОВЕРХНОСТИ</Label>
+              <Label>РЕЖИМ ПОВЕРХНОСТИ (ВКЛЮЧАЯ LIQUID GLASS ПОВЕРХ СВОЕГО ФОНА)</Label>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {BG_MODES.map((m) => (
                   <PillBtn
@@ -232,49 +302,20 @@ export function WidgetCustomizerPanel({
               </div>
             </div>
 
-            {(config.bgMode === 'PHOTO' || config.templateStyle.startsWith('photo')) && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <Label>ФОТО ИЗ ГАЛЕРЕИ ИЛИ АРТ-ПРЕСЕТ</Label>
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 8,
-                    background: '#38BDF8',
-                    color: '#07090E',
-                    padding: '9px 12px',
-                    borderRadius: 11,
-                    fontWeight: 800,
-                    fontSize: 12,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span>📷 Загрузить своё фото в виджет</span>
-                  <input type="file" accept="image/*" onChange={handleFileUpload} style={{ display: 'none' }} />
-                </label>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {ARTWORKS.map((art) => (
-                    <PillBtn
-                      key={art.id}
-                      active={!config.photoDataUrl && config.photoArtworkId === art.id}
-                      onClick={() => update({ photoDataUrl: '', photoArtworkId: art.id })}
-                    >
-                      {art.title}
-                    </PillBtn>
-                  ))}
-                </div>
-                <Label>ЗАТЕМНЕНИЕ ФОТО: {Math.round(config.bgDimming * 100)}%</Label>
-                <input
-                  type="range"
-                  min="0"
-                  max="0.75"
-                  step="0.02"
-                  value={config.bgDimming}
-                  onChange={(e) => update({ bgDimming: parseFloat(e.target.value) })}
-                />
+            <div>
+              <Label>ВСТРОЕННЫЕ АРТ-ФОНЫ</Label>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {ARTWORKS.map((art) => (
+                  <PillBtn
+                    key={art.id}
+                    active={!config.photoDataUrl && config.bgMode === 'PHOTO' && config.photoArtworkId === art.id}
+                    onClick={() => update({ bgMode: 'PHOTO', photoDataUrl: '', photoArtworkId: art.id })}
+                  >
+                    {art.title}
+                  </PillBtn>
+                ))}
               </div>
-            )}
+            </div>
 
             {config.bgMode === 'PATTERN' && (
               <div>
@@ -660,7 +701,7 @@ export function WidgetCustomizerPanel({
               </>
             )}
 
-            {config.templateStyle === 'countdown_event' && (
+            {config.templateStyle.startsWith('countdown') && (
               <>
                 <div>
                   <Label>СОБЫТИЕ И ДАТА</Label>
@@ -700,7 +741,10 @@ export function WidgetCustomizerPanel({
               </>
             )}
 
-            {(config.templateStyle === 'quote_editorial' || config.templateStyle === 'origin_vibe_badge') && (
+            {(config.templateStyle.startsWith('quote') ||
+              config.templateStyle === 'origin_vibe_badge' ||
+              config.templateStyle === 'origin_music_vinyl' ||
+              config.templateStyle === 'origin_zen_sphere') && (
               <>
                 <div>
                   <Label>ТЕКСТ ЦИТАТЫ / СТИКЕРА</Label>

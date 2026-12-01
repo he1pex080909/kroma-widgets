@@ -18,9 +18,17 @@ object WidgetRepository {
     private const val KEY_SAVED_LIST = "saved_widgets_v1"
     private const val KEY_BOUND_PREFIX = "bound_appwidget_"
     private const val KEY_PENDING_PIN = "pending_pin_widget"
+    private const val KEY_CUSTOM_THEME_BG = "custom_theme_bg_path"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun getCustomThemeBg(context: Context): String =
+        prefs(context).getString(KEY_CUSTOM_THEME_BG, "") ?: ""
+
+    fun setCustomThemeBg(context: Context, path: String) {
+        prefs(context).edit().putString(KEY_CUSTOM_THEME_BG, path).apply()
+    }
 
     fun getSavedWidgets(context: Context): List<WidgetConfig> {
         val raw = prefs(context).getString(KEY_SAVED_LIST, null)

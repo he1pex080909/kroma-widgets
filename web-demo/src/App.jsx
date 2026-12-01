@@ -11,11 +11,12 @@ export const __APP_DIGITAL_SIGNATURE__ = Object.freeze({
   subjectDn: 'CN=by he1pex, OU=he1pex Studio, O=created by he1pex, L=Studio, ST=OriginOS, C=RU',
   sha256: '4D:3F:A9:68:02:90:C1:FB:D3:DC:D1:F1:69:E6:F2:EA:54:04:E3:B9:8A:12:06:56:0B:37:34:01:0A:34:5D:63',
 });
-import { ARTWORKS, CATEGORIES, TEMPLATES, THEME_PACKS } from './data/presets';
+import { ARTWORKS, CATEGORIES, DEFAULT_APP_ICONS, TEMPLATES, THEME_PACKS } from './data/presets';
 import { KromaLogo } from './components/KromaLogo';
 import { WidgetRenderer } from './components/WidgetRenderer';
 import { WidgetCustomizerPanel } from './components/WidgetCustomizerPanel';
 import { OriginHomeSimulator } from './components/OriginHomeSimulator';
+import { IconTintStudio } from './components/IconTintStudio';
 
 export default function App() {
   const [now, setNow] = useState(() => new Date());
@@ -44,13 +45,31 @@ export default function App() {
     { ...byPresetId('preset_xpanel_command'), id: 'saved_xpanel_1', name: 'Мой X-Panel Bento' },
   ]);
 
-  // OriginOS 7 Home Screen Simulator state
-  const [homeWallpaperId, setHomeWallpaperId] = useState('frosted_bokeh');
+  // OriginOS 7 Home Screen Simulator state + Custom Wallpaper for ANY Theme / Setup
+  const [homeWallpaperId, setHomeWallpaperId] = useState('matte_graphite');
+  const [customWallpaperUrl, setCustomWallpaperUrl] = useState('');
+  const [injectBgIntoTheme, setInjectBgIntoTheme] = useState(true);
+  const [studioRightMode, setStudioRightMode] = useState('WIDGET'); // 'WIDGET' | 'ICONS'
+
+  // App Icon Packs & Recolor Studio state
+  const [iconConfig, setIconConfig] = useState(() => ({
+    icons: DEFAULT_APP_ICONS.map((ic) => ({ ...ic })),
+    selectedId: DEFAULT_APP_ICONS[0].id,
+    activePackId: 'lawnicons_mono',
+    uniformMode: true,
+    globalMode: 'TINTED',
+    globalHue: 220,
+    globalSat: 0.04,
+    globalVal: 0.96,
+    shapeId: 'ORIGIN_OS7',
+    dotIndicator: false,
+    hideLabels: false,
+  }));
+
   const [pinnedWidgets, setPinnedWidgets] = useState(() => [
     { ...byPresetId('preset_clock_stacked_left'), instanceId: 'pin_1' },
-    { ...byPresetId('preset_frosted_ring_date'), instanceId: 'pin_2' },
-    { ...byPresetId('preset_origin_atomic_pill'), instanceId: 'pin_3' },
-    { ...byPresetId('preset_clock_stacked_right'), instanceId: 'pin_4' },
+    { ...byPresetId('preset_backdrop_2x2'), instanceId: 'pin_2' },
+    { ...byPresetId('preset_mono_xpanel_slate'), instanceId: 'pin_4' },
   ]);
 
   // Simulated real-time Android / OriginOS 7 device telemetry
@@ -122,12 +141,31 @@ export default function App() {
     notify('✦ Виджет закреплён на рабочем столе OriginOS 7');
   };
 
+  const handleWallpaperUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setCustomWallpaperUrl(reader.result);
+        notify('🖼 Свой фон применён к оформлению и экрану!');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleApplyThemePack = (pack) => {
-    setHomeWallpaperId(pack.wallpaperId);
+    if (!customWallpaperUrl) {
+      setHomeWallpaperId(pack.wallpaperId);
+    }
     const packWidgets = pack.widgetIds
       .map((id, i) => {
         const base = TEMPLATES.find((t) => t.id === id);
-        return base ? { ...base, instanceId: `theme_${pack.id}_${i}` } : null;
+        if (!base) return null;
+        const withBg = customWallpaperUrl && injectBgIntoTheme
+          ? { ...base, bgMode: 'PHOTO', photoDataUrl: customWallpaperUrl, bgDimming: 0.22 }
+          : { ...base };
+        return { ...withBg, instanceId: `theme_${pack.id}_${i}` };
       })
       .filter(Boolean);
     setPinnedWidgets(packWidgets);
@@ -136,6 +174,13 @@ export default function App() {
   };
 
   const currentWallpaperObj = ARTWORKS.find((a) => a.id === homeWallpaperId) || ARTWORKS[0];
+  const activeBackdropStyle = customWallpaperUrl
+    ? {
+        backgroundImage: `linear-gradient(rgba(0,0,0,0.18), rgba(0,0,0,0.24)), url(${customWallpaperUrl})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }
+    : { backgroundImage: currentWallpaperObj.gradient };
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-void)', display: 'flex', flexDirection: 'column' }}>
@@ -299,15 +344,24 @@ export default function App() {
               {phoneMode === 'HOME' ? (
                 <OriginHomeSimulator
                   wallpaperId={homeWallpaperId}
+                  customWallpaperUrl={customWallpaperUrl}
+                  onUploadWallpaper={handleWallpaperUpload}
                   pinnedWidgets={pinnedWidgets}
+                  iconConfig={iconConfig}
                   now={now}
                   telemetry={telemetry}
                   onOpenKromaApp={() => {
                     setPhoneMode('APP');
                     setAppTab('EXPLORE');
                   }}
+                  onOpenIconsTab={() => {
+                    setPhoneMode('APP');
+                    setAppTab('ICONS');
+                    setStudioRightMode('ICONS');
+                  }}
                   onSelectWidgetToEdit={(w) => {
                     setActiveWidget({ ...w });
+                    setStudioRightMode('WIDGET');
                     notify(`Выбран «${w.name}» — настройте справа или в приложении`);
                   }}
                   onCycleWidgetSize={(instanceId, nextSize) => {
@@ -346,7 +400,8 @@ export default function App() {
                         <div style={{ fontSize: 15, fontWeight: 900, letterSpacing: 1.2 }}>KROMA</div>
                         <div style={{ fontSize: 9.5, color: '#8A90A2', fontWeight: 700 }}>
                           {appTab === 'EXPLORE' && 'КАТАЛОГ ШАБЛОНОВ'}
-                          {appTab === 'THEMES' && 'ГОТОВЫЕ ТЕМЫ + ОБОИ'}
+                          {appTab === 'THEMES' && 'ОФОРМЛЕНИЯ + СВОЙ ФОН'}
+                          {appTab === 'ICONS' && 'ПАКИ И ПЕРЕКРАС ИКОНОК'}
                           {appTab === 'MY' && `МОИ ВИДЖЕТЫ (${savedWidgets.length})`}
                           {appTab === 'ORIGIN' && 'ЦЕНТР ORIGIN OS 7'}
                           {appTab === 'EDITOR' && 'РЕДАКТОР ВИДЖЕТА'}
@@ -433,7 +488,7 @@ export default function App() {
                                   Настроить →
                                 </span>
                               </div>
-                              <div style={{ backgroundImage: currentWallpaperObj.gradient, padding: 12, borderRadius: 16 }}>
+                              <div style={{ ...activeBackdropStyle, padding: 12, borderRadius: 16 }}>
                                 <div style={{ maxWidth: tpl.size === 'SMALL' || tpl.size === 'PILL' ? 185 : '100%', margin: '0 auto' }}>
                                   <WidgetRenderer config={tpl} now={now} telemetry={telemetry} compact />
                                 </div>
@@ -446,9 +501,70 @@ export default function App() {
 
                     {appTab === 'THEMES' && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                        {/* Universal Custom Background Uploader for ANY Theme / Setup */}
+                        <div
+                          style={{
+                            background: 'rgba(56,189,248,0.10)',
+                            border: '1px solid rgba(56,189,248,0.45)',
+                            borderRadius: 18,
+                            padding: 12,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 8,
+                          }}
+                        >
+                          <div style={{ fontSize: 12.5, fontWeight: 900, color: '#38BDF8' }}>
+                            🖼 Свой фон в любое оформление
+                          </div>
+                          <div style={{ fontSize: 10.5, color: '#94A3B8', lineHeight: 1.4 }}>
+                            Вставьте любую картинку или обои — она применится к рабочему столу и (по желанию) внутрь всех виджетов выбранного набора.
+                          </div>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <label
+                              style={{
+                                flex: 1,
+                                background: '#38BDF8',
+                                color: '#08090C',
+                                borderRadius: 10,
+                                padding: '8px 10px',
+                                fontSize: 11,
+                                fontWeight: 900,
+                                textAlign: 'center',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {customWallpaperUrl ? 'Заменить свой фон' : 'Выбрать свой фон'}
+                              <input type="file" accept="image/*" onChange={handleWallpaperUpload} style={{ display: 'none' }} />
+                            </label>
+                            {customWallpaperUrl && (
+                              <button
+                                type="button"
+                                onClick={() => setCustomWallpaperUrl('')}
+                                style={{ background: '#171C29', color: '#F4F5F8', border: '1px solid #2A3147', borderRadius: 10, padding: '8px 10px', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                              >
+                                Сброс
+                              </button>
+                            )}
+                          </div>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 10.5, color: '#E2E8F0', cursor: 'pointer' }}>
+                            <input
+                              type="checkbox"
+                              checked={injectBgIntoTheme}
+                              onChange={(e) => setInjectBgIntoTheme(e.target.checked)}
+                            />
+                            Вставлять свой фон и внутрь виджетов темы
+                          </label>
+                        </div>
+
                         {THEME_PACKS.map((pack) => {
                           const wp = ARTWORKS.find((a) => a.id === pack.wallpaperId) || ARTWORKS[0];
-                          const previewWidget = TEMPLATES.find((t) => t.id === pack.widgetIds[0]) || TEMPLATES[0];
+                          const basePreview = TEMPLATES.find((t) => t.id === pack.widgetIds[0]) || TEMPLATES[0];
+                          const previewWidget = customWallpaperUrl && injectBgIntoTheme
+                            ? { ...basePreview, bgMode: 'PHOTO', photoDataUrl: customWallpaperUrl, bgDimming: 0.22 }
+                            : basePreview;
+                          const cardBgStyle = customWallpaperUrl
+                            ? activeBackdropStyle
+                            : { backgroundImage: wp.gradient };
                           return (
                             <div
                               key={pack.id}
@@ -472,7 +588,7 @@ export default function App() {
                                 </span>
                               </div>
 
-                              <div style={{ backgroundImage: wp.gradient, padding: 12, borderRadius: 15 }}>
+                              <div style={{ ...cardBgStyle, padding: 12, borderRadius: 15 }}>
                                 <WidgetRenderer config={previewWidget} now={now} telemetry={telemetry} compact />
                               </div>
 
@@ -496,6 +612,19 @@ export default function App() {
                           );
                         })}
                       </div>
+                    )}
+
+                    {appTab === 'ICONS' && (
+                      <IconTintStudio
+                        iconConfig={iconConfig}
+                        onChangeIconConfig={setIconConfig}
+                        wallpaperStyle={activeBackdropStyle}
+                        onUploadWallpaper={handleWallpaperUpload}
+                        onPinIconsToHome={() => {
+                          setPhoneMode('HOME');
+                          notify('✦ Перекрашенные иконки обновлены на экране OriginOS 7!');
+                        }}
+                      />
                     )}
 
                     {appTab === 'MY' && (
@@ -612,12 +741,13 @@ export default function App() {
                     )}
                   </div>
 
-                  {/* Bottom Bento Navigation Bar */}
-                  <div style={{ padding: '8px 12px 10px', background: '#0A0C12', borderTop: '1px solid #1C2030' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, background: '#121520', padding: 4, borderRadius: 16 }}>
+                  {/* Bottom Bento Navigation Bar (5 Tabs including Icons Studio) */}
+                  <div style={{ padding: '8px 10px 10px', background: '#0A0C12', borderTop: '1px solid #1C2030' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 3, background: '#121520', padding: 4, borderRadius: 16 }}>
                       {[
-                        ['EXPLORE', '◈ Виджеты'],
+                        ['EXPLORE', '◈ Виджет'],
                         ['THEMES', '✦ Темы'],
+                        ['ICONS', '◉ Иконки'],
                         ['MY', '▣ Мои'],
                         ['ORIGIN', '⚡ OS 7'],
                       ].map(([id, label]) => {
@@ -626,16 +756,21 @@ export default function App() {
                           <button
                             key={id}
                             type="button"
-                            onClick={() => setAppTab(id)}
+                            onClick={() => {
+                              setAppTab(id);
+                              if (id === 'ICONS') setStudioRightMode('ICONS');
+                              else if (id === 'EXPLORE') setStudioRightMode('WIDGET');
+                            }}
                             style={{
                               background: active ? '#D4FF33' : 'transparent',
                               color: active ? '#090A0F' : '#8A90A2',
                               border: 'none',
                               borderRadius: 12,
                               padding: '8px 2px',
-                              fontSize: 10.5,
+                              fontSize: 9.8,
                               fontWeight: active ? 900 : 700,
                               cursor: 'pointer',
+                              whiteSpace: 'nowrap',
                             }}
                           >
                             {label}
@@ -652,7 +787,7 @@ export default function App() {
 
         {/* RIGHT COLUMN: Full Studio Inspector & Live High-Res Preview + Native APK Info */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {/* High-Res Live Stage */}
+          {/* High-Res Live Stage (Widgets OR Icon Packs & Recolor Studio) */}
           <div
             style={{
               background: 'var(--bg-bento)',
@@ -664,78 +799,148 @@ export default function App() {
               gap: 16,
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: '#38BDF8', letterSpacing: 0.7 }}>
-                  ЖИВОЕ ПРЕВЬЮ ВЫБРАННОГО ВИДЖЕТА (1:1 ANDROID CANVAS)
-                </div>
-                <div style={{ fontSize: 17, fontWeight: 900, marginTop: 2 }}>{activeWidget.name}</div>
+            {/* Right Studio Mode Switch: Widgets vs App Icons */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <div style={{ display: 'flex', background: '#0F121B', padding: 4, borderRadius: 12, border: '1px solid #242A3E', gap: 4 }}>
+                <button
+                  type="button"
+                  onClick={() => setStudioRightMode('WIDGET')}
+                  style={{
+                    background: studioRightMode === 'WIDGET' ? '#D4FF33' : 'transparent',
+                    color: studioRightMode === 'WIDGET' ? '#090A0F' : '#94A3B8',
+                    border: 'none',
+                    borderRadius: 9,
+                    padding: '6px 12px',
+                    fontSize: 11.5,
+                    fontWeight: 900,
+                    cursor: 'pointer',
+                  }}
+                >
+                  ◈ Конструктор Виджетов
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudioRightMode('ICONS')}
+                  style={{
+                    background: studioRightMode === 'ICONS' ? '#38BDF8' : 'transparent',
+                    color: studioRightMode === 'ICONS' ? '#090A0F' : '#94A3B8',
+                    border: 'none',
+                    borderRadius: 9,
+                    padding: '6px 12px',
+                    fontSize: 11.5,
+                    fontWeight: 900,
+                    cursor: 'pointer',
+                  }}
+                >
+                  ◉ Паки и Перекрас Иконок
+                </button>
               </div>
 
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <span style={{ fontSize: 11, color: '#8A90A2' }}>Фон обоев:</span>
+                <span style={{ fontSize: 11, color: '#8A90A2' }}>Фон:</span>
                 {ARTWORKS.slice(0, 4).map((a) => (
                   <button
                     key={a.id}
                     type="button"
-                    onClick={() => setHomeWallpaperId(a.id)}
+                    onClick={() => {
+                      setCustomWallpaperUrl('');
+                      setHomeWallpaperId(a.id);
+                    }}
                     title={a.title}
                     style={{
                       width: 22,
                       height: 22,
                       borderRadius: '50%',
                       backgroundImage: a.gradient,
-                      border: homeWallpaperId === a.id ? '2px solid #D4FF33' : '1px solid rgba(255,255,255,0.25)',
+                      border: !customWallpaperUrl && homeWallpaperId === a.id ? '2px solid #D4FF33' : '1px solid rgba(255,255,255,0.25)',
                       cursor: 'pointer',
                     }}
                   />
                 ))}
-              </div>
-            </div>
-
-            <div
-              style={{
-                backgroundImage: currentWallpaperObj.gradient,
-                borderRadius: 22,
-                padding: '26px 22px',
-                border: '1px solid rgba(255,255,255,0.12)',
-                display: 'grid',
-                placeItems: 'center',
-                minHeight: 220,
-              }}
-            >
-              <div
-                style={{
-                  width: '100%',
-                  maxWidth:
-                    activeWidget.size === 'PILL'
-                      ? 270
-                      : activeWidget.size === 'SMALL'
-                        ? 220
-                        : activeWidget.size === 'MEDIUM'
-                          ? 410
-                          : 330,
-                }}
-              >
-                <WidgetRenderer
-                  config={activeWidget}
-                  now={now}
-                  telemetry={telemetry}
-                  onToggleChecklistItem={(idx) => {
-                    const next = (activeWidget.checklistItems || []).map((it, i) => (i === idx ? { ...it, done: !it.done } : it));
-                    setActiveWidget({ ...activeWidget, checklistItems: next });
+                <label
+                  title="Загрузить свой фон обоев"
+                  style={{
+                    background: customWallpaperUrl ? '#38BDF8' : '#161B28',
+                    color: customWallpaperUrl ? '#08090C' : '#38BDF8',
+                    border: '1px solid rgba(56,189,248,0.45)',
+                    borderRadius: 999,
+                    padding: '3px 9px',
+                    fontSize: 10.5,
+                    fontWeight: 800,
+                    cursor: 'pointer',
                   }}
-                />
+                >
+                  🖼 Свой фон
+                  <input type="file" accept="image/*" onChange={handleWallpaperUpload} style={{ display: 'none' }} />
+                </label>
               </div>
             </div>
 
-            {/* Full Customizer Controls */}
-            <WidgetCustomizerPanel
-              config={activeWidget}
-              onChange={setActiveWidget}
-              onSaveToLibrary={handleSaveToLibrary}
-              onPinToOriginHome={handlePinToOriginHome}
-            />
+            {studioRightMode === 'ICONS' ? (
+              <IconTintStudio
+                iconConfig={iconConfig}
+                onChangeIconConfig={setIconConfig}
+                wallpaperStyle={activeBackdropStyle}
+                onUploadWallpaper={handleWallpaperUpload}
+                onPinIconsToHome={() => {
+                  setPhoneMode('HOME');
+                  notify('✦ Перекрашенные иконки применены на экран OriginOS 7!');
+                }}
+              />
+            ) : (
+              <>
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 800, color: '#38BDF8', letterSpacing: 0.7 }}>
+                    ЖИВОЕ ПРЕВЬЮ ВЫБРАННОГО ВИДЖЕТА (1:1 ANDROID CANVAS)
+                  </div>
+                  <div style={{ fontSize: 17, fontWeight: 900, marginTop: 2 }}>{activeWidget.name}</div>
+                </div>
+
+                <div
+                  style={{
+                    ...activeBackdropStyle,
+                    borderRadius: 22,
+                    padding: '26px 22px',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    display: 'grid',
+                    placeItems: 'center',
+                    minHeight: 220,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '100%',
+                      maxWidth:
+                        activeWidget.size === 'PILL'
+                          ? 270
+                          : activeWidget.size === 'SMALL'
+                            ? 220
+                            : activeWidget.size === 'MEDIUM'
+                              ? 410
+                              : 330,
+                    }}
+                  >
+                    <WidgetRenderer
+                      config={activeWidget}
+                      now={now}
+                      telemetry={telemetry}
+                      onToggleChecklistItem={(idx) => {
+                        const next = (activeWidget.checklistItems || []).map((it, i) => (i === idx ? { ...it, done: !it.done } : it));
+                        setActiveWidget({ ...activeWidget, checklistItems: next });
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Full Customizer Controls */}
+                <WidgetCustomizerPanel
+                  config={activeWidget}
+                  onChange={setActiveWidget}
+                  onSaveToLibrary={handleSaveToLibrary}
+                  onPinToOriginHome={handlePinToOriginHome}
+                />
+              </>
+            )}
           </div>
 
           {/* Native Android APK & OriginOS 7 Architecture Card */}

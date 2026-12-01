@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ARTWORKS } from '../data/presets';
 import { KromaLogo } from './KromaLogo';
 import { WidgetRenderer } from './WidgetRenderer';
+import { AppIconTile } from './IconTintStudio';
 
 const NEXT_SIZE = {
   PILL: 'SMALL',
@@ -12,10 +13,14 @@ const NEXT_SIZE = {
 
 export function OriginHomeSimulator({
   wallpaperId,
+  customWallpaperUrl,
+  onUploadWallpaper,
   pinnedWidgets,
+  iconConfig,
   now,
   telemetry,
   onOpenKromaApp,
+  onOpenIconsTab,
   onSelectWidgetToEdit,
   onCycleWidgetSize,
   onRemovePinnedWidget,
@@ -28,12 +33,23 @@ export function OriginHomeSimulator({
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
 
+  const bgStyle = customWallpaperUrl
+    ? {
+        backgroundImage: `linear-gradient(rgba(0,0,0,0.16), rgba(0,0,0,0.26)), url(${customWallpaperUrl})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }
+    : { backgroundImage: wp.gradient };
+
+  const gridIcons = (iconConfig?.icons || []).slice(0, 6);
+  const dockIcons = (iconConfig?.icons || []).slice(6, 10);
+
   return (
     <div
       style={{
         width: '100%',
         height: '100%',
-        backgroundImage: wp.gradient,
+        ...bgStyle,
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -47,7 +63,6 @@ export function OriginHomeSimulator({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, padding: '2px 4px 8px' }}>
           <span>{hh}:{mm}</span>
 
-          {/* Origin Super Island Capsule */}
           <button
             type="button"
             onClick={() => setIslandExpanded(!islandExpanded)}
@@ -74,11 +89,26 @@ export function OriginHomeSimulator({
           <span style={{ fontSize: 10.5 }}>5G · {telemetry.batteryPct}%</span>
         </div>
 
-        {/* Klotski Grid Mode Bar */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <span style={{ fontSize: 10, fontWeight: 800, color: 'rgba(255,255,255,0.72)', letterSpacing: 0.5 }}>
-            РАБОЧИЙ СТОЛ ORIGIN OS 7
-          </span>
+        {/* Klotski Grid + Custom Wallpaper Bar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 6 }}>
+          <label
+            title="Вставить свой фон рабочего стола"
+            style={{
+              background: 'rgba(10,12,18,0.62)',
+              color: '#38BDF8',
+              border: '1px solid rgba(56,189,248,0.42)',
+              borderRadius: 999,
+              padding: '3px 9px',
+              fontSize: 9.5,
+              fontWeight: 800,
+              cursor: 'pointer',
+              backdropFilter: 'blur(10px)',
+            }}
+          >
+            🖼 Свой фон
+            <input type="file" accept="image/*" onChange={onUploadWallpaper} style={{ display: 'none' }} />
+          </label>
+
           <button
             type="button"
             onClick={() => setEditGridMode(!editGridMode)}
@@ -88,18 +118,18 @@ export function OriginHomeSimulator({
               border: '1px solid rgba(255,255,255,0.18)',
               borderRadius: 999,
               padding: '3px 10px',
-              fontSize: 10,
+              fontSize: 9.5,
               fontWeight: 800,
               cursor: 'pointer',
               backdropFilter: 'blur(10px)',
             }}
           >
-            {editGridMode ? 'Готово (Сетка Klotski)' : 'Изм. сетку Klotski'}
+            {editGridMode ? 'Готово (Klotski)' : 'Изм. сетку Klotski'}
           </button>
         </div>
       </div>
 
-      {/* Scrollable OriginOS 7 Klotski 4-column Widget Grid */}
+      {/* Scrollable OriginOS 7 Klotski 4-column Widget + Tinted App Icons Grid */}
       <div
         style={{
           flex: 1,
@@ -112,19 +142,15 @@ export function OriginHomeSimulator({
           paddingBottom: 10,
         }}
       >
-        {pinnedWidgets.map((w) => {
+        {/* Top Hero Widget */}
+        {pinnedWidgets.slice(0, 2).map((w) => {
           const colSpan = w.size === 'PILL' || w.size === 'SMALL' ? 'span 2' : 'span 4';
           return (
             <div
               key={w.instanceId}
               onClick={() => onSelectWidgetToEdit(w)}
-              title="Нажмите для кастомизации виджета в Kroma"
-              style={{
-                gridColumn: colSpan,
-                position: 'relative',
-                cursor: 'pointer',
-                transition: 'transform 0.16s ease',
-              }}
+              title="Нажмите для кастомизации виджета"
+              style={{ gridColumn: colSpan, position: 'relative', cursor: 'pointer' }}
             >
               <WidgetRenderer
                 config={w}
@@ -133,50 +159,19 @@ export function OriginHomeSimulator({
                 compact
                 onToggleChecklistItem={(itemIdx) => onToggleChecklist(w.instanceId, itemIdx)}
               />
-
               {editGridMode && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    position: 'absolute',
-                    top: 6,
-                    right: 6,
-                    display: 'flex',
-                    gap: 4,
-                    zIndex: 5,
-                  }}
-                >
+                <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', top: 6, right: 6, display: 'flex', gap: 4, zIndex: 5 }}>
                   <button
                     type="button"
                     onClick={() => onCycleWidgetSize(w.instanceId, NEXT_SIZE[w.size] || 'MEDIUM')}
-                    title="Изменить размер Klotski (2×1 → 2×2 → 4×2 → 4×4)"
-                    style={{
-                      background: 'rgba(9,10,15,0.88)',
-                      color: '#D4FF33',
-                      border: '1px solid rgba(212,255,51,0.5)',
-                      borderRadius: 8,
-                      padding: '3px 7px',
-                      fontSize: 9.5,
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                    }}
+                    style={{ background: 'rgba(9,10,15,0.88)', color: '#D4FF33', border: '1px solid rgba(212,255,51,0.5)', borderRadius: 8, padding: '3px 7px', fontSize: 9.5, fontWeight: 800, cursor: 'pointer' }}
                   >
                     ⤢ {w.size === 'PILL' ? '2×1' : w.size === 'SMALL' ? '2×2' : w.size === 'MEDIUM' ? '4×2' : '4×4'}
                   </button>
                   <button
                     type="button"
                     onClick={() => onRemovePinnedWidget(w.instanceId)}
-                    title="Убрать с экрана"
-                    style={{
-                      background: 'rgba(239,68,68,0.9)',
-                      color: '#fff',
-                      border: 'none',
-                      borderRadius: 8,
-                      padding: '3px 6px',
-                      fontSize: 9.5,
-                      fontWeight: 900,
-                      cursor: 'pointer',
-                    }}
+                    style={{ background: 'rgba(239,68,68,0.9)', color: '#fff', border: 'none', borderRadius: 8, padding: '3px 6px', fontSize: 9.5, fontWeight: 900, cursor: 'pointer' }}
                   >
                     ✕
                   </button>
@@ -186,13 +181,76 @@ export function OriginHomeSimulator({
           );
         })}
 
-        {/* Add Widget Shortcut Tile on Launcher */}
+        {/* Recolored App Icons right next to 2x2 widget (just like Screenshot_20261201_191523!) */}
+        {iconConfig && (
+          <div
+            style={{
+              gridColumn: pinnedWidgets[1]?.size === 'SMALL' ? 'span 2' : 'span 4',
+              display: 'grid',
+              gridTemplateColumns: pinnedWidgets[1]?.size === 'SMALL' ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)',
+              gap: 8,
+              placeItems: 'center',
+              alignContent: 'space-around',
+            }}
+          >
+            {gridIcons.slice(0, pinnedWidgets[1]?.size === 'SMALL' ? 4 : 4).map((ic) => (
+              <AppIconTile
+                key={ic.id}
+                item={ic}
+                iconConfig={iconConfig}
+                size={iconConfig.hideLabels ? 48 : 42}
+                hideLabel={iconConfig.hideLabels}
+                onClick={onOpenIconsTab}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Remaining Pinned Widgets */}
+        {pinnedWidgets.slice(2).map((w) => {
+          const colSpan = w.size === 'PILL' || w.size === 'SMALL' ? 'span 2' : 'span 4';
+          return (
+            <div
+              key={w.instanceId}
+              onClick={() => onSelectWidgetToEdit(w)}
+              style={{ gridColumn: colSpan, position: 'relative', cursor: 'pointer' }}
+            >
+              <WidgetRenderer
+                config={w}
+                now={now}
+                telemetry={telemetry}
+                compact
+                onToggleChecklistItem={(itemIdx) => onToggleChecklist(w.instanceId, itemIdx)}
+              />
+              {editGridMode && (
+                <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', top: 6, right: 6, display: 'flex', gap: 4, zIndex: 5 }}>
+                  <button
+                    type="button"
+                    onClick={() => onCycleWidgetSize(w.instanceId, NEXT_SIZE[w.size] || 'MEDIUM')}
+                    style={{ background: 'rgba(9,10,15,0.88)', color: '#D4FF33', border: '1px solid rgba(212,255,51,0.5)', borderRadius: 8, padding: '3px 7px', fontSize: 9.5, fontWeight: 800, cursor: 'pointer' }}
+                  >
+                    ⤢ {w.size === 'PILL' ? '2×1' : w.size === 'SMALL' ? '2×2' : w.size === 'MEDIUM' ? '4×2' : '4×4'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRemovePinnedWidget(w.instanceId)}
+                    style={{ background: 'rgba(239,68,68,0.9)', color: '#fff', border: 'none', borderRadius: 8, padding: '3px 6px', fontSize: 9.5, fontWeight: 900, cursor: 'pointer' }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {/* Add Widget Shortcut Tile */}
         <button
           type="button"
           onClick={onOpenKromaApp}
           style={{
             gridColumn: 'span 2',
-            minHeight: 72,
+            minHeight: 64,
             borderRadius: 22,
             background: 'rgba(14, 18, 28, 0.52)',
             border: '1px dashed rgba(255,255,255,0.28)',
@@ -202,26 +260,26 @@ export function OriginHomeSimulator({
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 3,
+            gap: 2,
             cursor: 'pointer',
-            fontSize: 11,
+            fontSize: 10.5,
             fontWeight: 700,
           }}
         >
-          <span style={{ fontSize: 18, color: '#D4FF33', lineHeight: 1 }}>＋</span>
-          <span>Добавить Kroma</span>
+          <span style={{ fontSize: 16, color: '#D4FF33', lineHeight: 1 }}>＋</span>
+          <span>Виджеты / Иконки</span>
         </button>
       </div>
 
-      {/* OriginOS 7 Liquid Glass Bottom Dock */}
+      {/* OriginOS 7 Liquid Glass Bottom Dock (also reflects tinted icons!) */}
       <div
         className="origin-specular-rim"
         style={{
-          background: 'rgba(15, 19, 30, 0.58)',
+          background: 'rgba(15, 19, 30, 0.52)',
           backdropFilter: 'blur(20px) saturate(160%)',
           WebkitBackdropFilter: 'blur(20px) saturate(160%)',
           borderRadius: 26,
-          padding: '9px 14px',
+          padding: '8px 12px',
           display: 'flex',
           justifyContent: 'space-around',
           alignItems: 'center',
@@ -243,33 +301,18 @@ export function OriginHomeSimulator({
           }}
         >
           <KromaLogo size={40} />
-          <span style={{ fontSize: 9, color: '#D4FF33', fontWeight: 800 }}>Kroma</span>
+          {!iconConfig?.hideLabels && <span style={{ fontSize: 9, color: '#D4FF33', fontWeight: 800 }}>Kroma</span>}
         </button>
 
-        {[
-          { label: 'Телефон', bg: 'linear-gradient(135deg,#10B981,#047857)', sym: '✆' },
-          { label: 'Браузер', bg: 'linear-gradient(135deg,#38BDF8,#2563EB)', sym: '◎' },
-          { label: 'iManager', bg: 'linear-gradient(135deg,#6366F1,#4338CA)', sym: '⚡' },
-          { label: 'Камера', bg: 'linear-gradient(135deg,#27272A,#09090B)', sym: '◉' },
-        ].map((ic) => (
-          <div key={ic.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 13,
-                background: ic.bg,
-                display: 'grid',
-                placeItems: 'center',
-                fontSize: 17,
-                color: '#fff',
-                border: '1px solid rgba(255,255,255,0.18)',
-              }}
-            >
-              {ic.sym}
-            </div>
-            <span style={{ fontSize: 9, color: 'rgba(255,255,255,0.78)' }}>{ic.label}</span>
-          </div>
+        {dockIcons.map((ic) => (
+          <AppIconTile
+            key={ic.id}
+            item={ic}
+            iconConfig={iconConfig}
+            size={40}
+            hideLabel
+            onClick={onOpenIconsTab}
+          />
         ))}
       </div>
     </div>

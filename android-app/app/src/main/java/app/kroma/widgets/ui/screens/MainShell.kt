@@ -67,7 +67,8 @@ fun MainShell(initialEditWidgetId: String? = null) {
                     onOpenWidget = { editingWidget = it },
                     onThemeSaved = { savedListVersion++ }
                 )
-                2 -> MyWidgetsScreen(
+                2 -> IconsStudioScreen()
+                3 -> MyWidgetsScreen(
                     savedWidgets = savedWidgets,
                     onEditWidget = { editingWidget = it },
                     onListChanged = { savedListVersion++ }
@@ -86,8 +87,9 @@ private fun BentoBottomBar(
     val navItems = listOf(
         "Виджеты" to "◈",
         "Темы" to "✦",
+        "Иконки" to "◉",
         "Мои" to "▣",
-        "Origin 7" to "⚡"
+        "OS 7" to "⚡"
     )
 
     Box(
@@ -121,7 +123,8 @@ private fun BentoBottomBar(
                     Text(
                         text = "$sym $label",
                         color = if (active) Color(0xFF090A0E) else KromaPalette.TextMuted,
-                        fontSize = 11.5.sp,
+                        fontSize = 10.5.sp,
+                        maxLines = 1,
                         fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold
                     )
                 }

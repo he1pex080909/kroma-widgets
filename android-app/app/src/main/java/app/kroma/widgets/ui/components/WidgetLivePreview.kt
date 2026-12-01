@@ -1,5 +1,6 @@
 package app.kroma.widgets.ui.components
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,12 +21,14 @@ import androidx.compose.ui.unit.dp
 import app.kroma.widgets.model.WidgetConfig
 import app.kroma.widgets.model.WidgetSize
 import app.kroma.widgets.renderer.WidgetCanvasRenderer
+import java.io.File
 
 @Composable
 fun WidgetLivePreview(
     config: WidgetConfig,
     modifier: Modifier = Modifier,
     showOriginBackdrop: Boolean = false,
+    backdropPhotoPath: String = "",
     maxPreviewHeight: Dp = 190.dp
 ) {
     val context = LocalContext.current
@@ -46,42 +49,64 @@ fun WidgetLivePreview(
         ).asImageBitmap()
     }
 
-    val containerModifier = if (showOriginBackdrop) {
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        Color(0xFF0C1528),
-                        Color(0xFF1D2C4E),
-                        Color(0xFF121024)
-                    )
-                )
-            )
-            .border(1.dp, Color(0xFF2B3B5E), RoundedCornerShape(24.dp))
-            .padding(18.dp)
-    } else {
-        modifier
+    val backdropBmp = remember(backdropPhotoPath) {
+        if (backdropPhotoPath.isNotBlank() && File(backdropPhotoPath).exists()) {
+            runCatching { BitmapFactory.decodeFile(backdropPhotoPath)?.asImageBitmap() }.getOrNull()
+        } else null
     }
 
     Box(
-        modifier = containerModifier,
+        modifier = if (showOriginBackdrop) {
+            modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xFF0C1528),
+                            Color(0xFF1D2C4E),
+                            Color(0xFF121024)
+                        )
+                    )
+                )
+                .border(1.dp, Color(0xFF2B3B5E), RoundedCornerShape(24.dp))
+        } else {
+            modifier
+        },
         contentAlignment = Alignment.Center
     ) {
+        if (showOriginBackdrop && backdropBmp != null) {
+            Image(
+                bitmap = backdropBmp,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(Color.Black.copy(alpha = 0.18f))
+            )
+        }
+
         val aspect = when (config.size) {
             WidgetSize.PILL -> 2.18f
             WidgetSize.SMALL -> 1f
             WidgetSize.MEDIUM -> 2.13f
             WidgetSize.LARGE -> 1f
         }
-        Image(
-            bitmap = imageBitmap,
-            contentDescription = config.name,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .heightIn(max = maxPreviewHeight)
-                .aspectRatio(aspect)
-        )
+        Box(
+            modifier = if (showOriginBackdrop) Modifier.padding(18.dp) else Modifier,
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                bitmap = imageBitmap,
+                contentDescription = config.name,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .heightIn(max = maxPreviewHeight)
+                    .aspectRatio(aspect)
+            )
+        }
     }
 }

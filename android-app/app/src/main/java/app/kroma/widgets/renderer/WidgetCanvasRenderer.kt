@@ -101,24 +101,41 @@ object WidgetCanvasRenderer {
         canvas.save()
         canvas.clipPath(clipPath)
         when (config.templateStyle) {
+            "pure_backdrop" -> Unit
             "stacked_duo_clock" -> drawStackedDuoClock(canvas, contentRect, cardRect, config, now, telemetry, unit)
+            "clock_word_ru" -> drawWordClockRu(canvas, contentRect, config, now, unit)
+            "clock_orbital_rings" -> drawOrbitalRingsClock(canvas, contentRect, config, now, unit)
             "frosted_ring_status" -> drawFrostedRingStatus(canvas, contentRect, config, now, telemetry, unit)
             "origin_liquid_clock" -> drawOriginLiquidClock(canvas, contentRect, config, now, telemetry, unit)
+            "origin_music_vinyl" -> drawOriginMusicVinyl(canvas, contentRect, config, now, unit)
+            "origin_zen_sphere" -> drawOriginZenSphere(canvas, contentRect, config, now, telemetry, unit)
             "atomic_capsule" -> drawAtomicCapsule(canvas, contentRect, config, now, telemetry, unit)
             "origin_vibe_badge" -> drawOriginVibeBadge(canvas, contentRect, config, now, unit)
             "flip_retro" -> drawFlipClock(canvas, contentRect, config, now, unit)
             "analog_swiss" -> drawAnalogClock(canvas, contentRect, config, now, unit)
             "dot_matrix" -> drawDotMatrixClock(canvas, contentRect, config, now, unit)
             "xpanel_command" -> drawXPanel(canvas, contentRect, config, now, telemetry, unit)
+            "xpanel_equalizer" -> drawXPanelEqualizer(canvas, contentRect, config, telemetry, unit)
+            "battery_ecosystem" -> drawBatteryEcosystem(canvas, contentRect, config, telemetry, unit)
             "battery_radial" -> drawBatteryRadial(canvas, contentRect, config, telemetry, unit)
             "calendar_month" -> drawCalendarMonth(canvas, contentRect, config, now.toLocalDate(), unit)
             "calendar_card" -> drawCalendarCard(canvas, contentRect, config, now.toLocalDate(), unit)
+            "calendar_agenda" -> drawCalendarAgenda(canvas, contentRect, config, now.toLocalDate(), unit)
+            "calendar_year_dots" -> drawCalendarYearDots(canvas, contentRect, config, now.toLocalDate(), unit)
             "weather_forecast" -> drawWeatherForecast(canvas, contentRect, config, now, unit)
             "weather_minimal" -> drawWeatherMinimal(canvas, contentRect, config, now, unit)
+            "weather_sun_arc" -> drawWeatherSunArc(canvas, contentRect, config, now, unit)
+            "weather_duo_giant" -> drawWeatherDuoGiant(canvas, contentRect, config, unit)
             "photo_polaroid" -> drawPhotoPolaroid(canvas, cardRect, config, now.toLocalDate(), unit)
+            "photo_film_strip" -> drawPhotoFilmStrip(canvas, cardRect, config, now, unit)
+            "photo_vinyl_sleeve" -> drawPhotoVinylSleeve(canvas, contentRect, config, unit)
             "photo_frame" -> drawPhotoFrame(canvas, contentRect, config, now, unit)
             "countdown_event" -> drawCountdown(canvas, contentRect, config, now.toLocalDate(), unit)
+            "countdown_ring" -> drawCountdownRing(canvas, contentRect, config, now.toLocalDate(), unit)
+            "countdown_board" -> drawCountdownBoard(canvas, contentRect, config, now, unit)
             "quote_editorial" -> drawQuoteEditorial(canvas, contentRect, config, unit)
+            "quote_terminal" -> drawQuoteTerminal(canvas, contentRect, config, now, unit)
+            "quote_habit_week" -> drawQuoteHabitWeek(canvas, contentRect, config, now.toLocalDate(), unit)
             "notes_checklist" -> drawNotesChecklist(canvas, contentRect, config, unit)
             else -> {
                 if (config.size == WidgetSize.PILL) {
@@ -134,9 +151,27 @@ object WidgetCanvasRenderer {
     }
 
     private fun drawBackground(canvas: Canvas, rect: RectF, cfg: WidgetConfig, unit: Float) {
-        val bg1 = applyAlpha(parseColorSafe(cfg.bgColorHex, Color.parseColor("#12141C")), cfg.bgOpacity)
-        val bg2 = applyAlpha(parseColorSafe(cfg.bgColor2Hex, Color.parseColor("#1E2436")), cfg.bgOpacity)
         val accent = parseColorSafe(cfg.accentColorHex, Color.parseColor("#D4FF33"))
+        val hasCustomPhoto = cfg.photoPath.isNotBlank() && File(cfg.photoPath).exists()
+
+        // If user inserted a custom background photo, render it first under ANY surface mode!
+        if (hasCustomPhoto && cfg.bgMode != BgMode.PHOTO) {
+            drawPhotoOrArtwork(canvas, rect, cfg.photoPath, cfg.photoArtworkId, accent)
+            if (cfg.bgDimming > 0.01f) {
+                canvas.drawRect(rect, Paint().apply {
+                    color = applyAlpha(Color.BLACK, cfg.bgDimming)
+                })
+            }
+        }
+
+        val effectiveOpacity = if (hasCustomPhoto && cfg.bgMode != BgMode.PHOTO) {
+            (cfg.bgOpacity * 0.48f).coerceIn(0.18f, 0.65f)
+        } else {
+            cfg.bgOpacity
+        }
+
+        val bg1 = applyAlpha(parseColorSafe(cfg.bgColorHex, Color.parseColor("#12141C")), effectiveOpacity)
+        val bg2 = applyAlpha(parseColorSafe(cfg.bgColor2Hex, Color.parseColor("#1E2436")), effectiveOpacity)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
         when (cfg.bgMode) {
@@ -160,7 +195,7 @@ object WidgetCanvasRenderer {
             }
             BgMode.LIQUID_GLASS -> {
                 // OriginOS 7 Light & Shadow multi-layered Liquid Glass surface
-                val glassAlpha = cfg.bgOpacity.coerceIn(0.25f, 0.92f)
+                val glassAlpha = effectiveOpacity.coerceIn(0.20f, 0.92f)
                 paint.shader = LinearGradient(
                     rect.left, rect.top, rect.right, rect.bottom,
                     applyAlpha(parseColorSafe(cfg.bgColorHex), glassAlpha),
@@ -455,6 +490,96 @@ object WidgetCanvasRenderer {
                 canvas.drawCircle(rect.centerX(), rect.top + rect.height() * 0.42f, min(rect.width(), rect.height()) * 0.22f, p)
                 p.color = Color.parseColor("#160B28")
                 canvas.drawRect(rect.left, rect.top + rect.height() * 0.52f, rect.right, rect.bottom, p)
+            }
+            "matte_obsidian" -> {
+                p.shader = LinearGradient(
+                    rect.left, rect.top, rect.right, rect.bottom,
+                    intArrayOf(Color.parseColor("#1A1C21"), Color.parseColor("#101114"), Color.parseColor("#08090B")),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, p)
+                p.shader = RadialGradient(
+                    rect.left + rect.width() * 0.22f, rect.top + rect.height() * 0.22f,
+                    max(rect.width(), rect.height()) * 0.75f,
+                    Color.argb(28, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, p)
+            }
+            "matte_graphite" -> {
+                p.shader = LinearGradient(
+                    rect.left, rect.top, rect.right, rect.bottom,
+                    intArrayOf(Color.parseColor("#383B44"), Color.parseColor("#25282F"), Color.parseColor("#191B20")),
+                    floatArrayOf(0f, 0.52f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, p)
+                p.shader = RadialGradient(
+                    rect.left + rect.width() * 0.30f, rect.top + rect.height() * 0.25f,
+                    max(rect.width(), rect.height()) * 0.8f,
+                    Color.argb(34, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, p)
+            }
+            "matte_titanium" -> {
+                p.shader = LinearGradient(
+                    rect.left, rect.top, rect.right, rect.bottom,
+                    intArrayOf(Color.parseColor("#646974"), Color.parseColor("#4A4F59"), Color.parseColor("#353941")),
+                    floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, p)
+                p.shader = RadialGradient(
+                    rect.left + rect.width() * 0.2f, rect.top + rect.height() * 0.2f,
+                    max(rect.width(), rect.height()) * 0.7f,
+                    Color.argb(45, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, p)
+            }
+            "matte_porcelain" -> {
+                p.shader = LinearGradient(
+                    rect.left, rect.top, rect.right, rect.bottom,
+                    intArrayOf(Color.parseColor("#F5F4F0"), Color.parseColor("#E8E6E0"), Color.parseColor("#DAD7CF")),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, p)
+            }
+            "matte_nordic_fog" -> {
+                p.shader = LinearGradient(
+                    rect.left, rect.top, rect.right, rect.bottom,
+                    intArrayOf(Color.parseColor("#737E8C"), Color.parseColor("#545E6B"), Color.parseColor("#3E4651")),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, p)
+            }
+            "matte_sage" -> {
+                p.shader = LinearGradient(
+                    rect.left, rect.top, rect.right, rect.bottom,
+                    intArrayOf(Color.parseColor("#445048"), Color.parseColor("#2D3630"), Color.parseColor("#1D231F")),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, p)
+            }
+            "matte_espresso" -> {
+                p.shader = LinearGradient(
+                    rect.left, rect.top, rect.right, rect.bottom,
+                    intArrayOf(Color.parseColor("#453934"), Color.parseColor("#2C2421"), Color.parseColor("#1B1715")),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, p)
+            }
+            "matte_velvet_indigo" -> {
+                p.shader = LinearGradient(
+                    rect.left, rect.top, rect.right, rect.bottom,
+                    intArrayOf(Color.parseColor("#2F334A"), Color.parseColor("#1E2131"), Color.parseColor("#12141E")),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, p)
             }
             else -> {
                 p.shader = LinearGradient(
@@ -779,94 +904,24 @@ object WidgetCanvasRenderer {
         }
 
         when (cfg.sideDecorId) {
-            "holiday_buddy" -> {
-                // Playful 3D-shaded festive capsule character + candy cane inspired by the screenshot!
-                val h = zone.height()
-                val cx = zone.centerX() - zone.width() * 0.08f
-                val bodyW = min(zone.width() * 0.46f, h * 0.46f)
-                val bodyH = h * 0.64f
-                val bodyLeft = cx - bodyW / 2f
-                val bodyBottom = zone.bottom - 2f * unit
-                val bodyTop = bodyBottom - bodyH
-
-                // Candy cane on the right of the character
-                val caneX = bodyLeft + bodyW + bodyW * 0.28f
-                val caneTop = zone.top + h * 0.12f
-                val caneHookR = bodyW * 0.22f
-                val caneStroke = max(5f * unit, bodyW * 0.14f)
-                val canePath = Path().apply {
-                    moveTo(caneX, bodyBottom)
-                    lineTo(caneX, caneTop + caneHookR)
-                    arcTo(RectF(caneX, caneTop, caneX + caneHookR * 2f, caneTop + caneHookR * 2f), 180f, 180f, false)
-                }
-                canvas.drawPath(canePath, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            "mono_rings" -> {
+                val r = min(zone.width(), zone.height()) * 0.38f
+                val cx = zone.centerX()
+                val cy = zone.centerY()
+                val ringStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.STROKE
-                    strokeWidth = caneStroke
-                    strokeCap = Paint.Cap.ROUND
-                    color = Color.parseColor("#F8FAFC")
-                })
-                canvas.drawPath(canePath, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.STROKE
-                    strokeWidth = caneStroke
-                    strokeCap = Paint.Cap.BUTT
-                    color = Color.parseColor("#DC2626")
-                    pathEffect = DashPathEffect(floatArrayOf(caneStroke * 0.95f, caneStroke * 0.95f), 0f)
-                })
-
-                // Warm golden capsule body
-                val bodyRect = RectF(bodyLeft, bodyTop, bodyLeft + bodyW, bodyBottom)
-                val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    shader = LinearGradient(
-                        bodyRect.left, bodyRect.top, bodyRect.right, bodyRect.top,
-                        intArrayOf(Color.parseColor("#FDE047"), Color.parseColor("#EAB308"), Color.parseColor("#CA8A04")),
-                        floatArrayOf(0f, 0.55f, 1f),
-                        Shader.TileMode.CLAMP
-                    )
+                    strokeWidth = 1.3f * unit
+                    color = applyAlpha(accent, 0.42f)
                 }
-                canvas.drawRoundRect(bodyRect, bodyW / 2f, bodyW / 2f, bodyPaint)
-
-                // Denim overalls on lower body
-                val denimRect = RectF(bodyRect.left, bodyRect.top + bodyH * 0.56f, bodyRect.right, bodyRect.bottom)
-                val clipBody = Path().apply { addRoundRect(bodyRect, bodyW / 2f, bodyW / 2f, Path.Direction.CW) }
-                canvas.save()
-                canvas.clipPath(clipBody)
-                canvas.drawRect(denimRect, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1D4ED8") })
-                // Goggle strap
-                val strapY = bodyRect.top + bodyH * 0.30f
-                canvas.drawRect(bodyRect.left, strapY - 3.5f * unit, bodyRect.right, strapY + 3.5f * unit, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.parseColor("#1E293B")
+                canvas.drawCircle(cx, cy, r, ringStroke)
+                ringStroke.color = applyAlpha(accent, 0.22f)
+                canvas.drawCircle(cx, cy, r * 0.66f, ringStroke)
+                ringStroke.color = applyAlpha(accent, 0.14f)
+                canvas.drawLine(cx - r * 1.18f, cy, cx + r * 1.18f, cy, ringStroke)
+                canvas.drawLine(cx, cy - r * 1.18f, cx, cy + r * 1.18f, ringStroke)
+                canvas.drawCircle(cx, cy, 3.2f * unit, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = applyAlpha(accent, 0.72f)
                 })
-                canvas.restore()
-
-                // Cyclops silver goggle + expressive eye
-                val eyeY = bodyRect.top + bodyH * 0.30f
-                val eyeR = bodyW * 0.25f
-                canvas.drawCircle(cx, eyeY, eyeR + 3f * unit, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#CBD5E1") })
-                canvas.drawCircle(cx, eyeY, eyeR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-                canvas.drawCircle(cx, eyeY, eyeR * 0.50f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#78350F") })
-                canvas.drawCircle(cx, eyeY, eyeR * 0.26f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#090A0F") })
-                canvas.drawCircle(cx - eyeR * 0.16f, eyeY - eyeR * 0.16f, eyeR * 0.12f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-
-                // Cheerful smile
-                val smileRect = RectF(cx - bodyW * 0.22f, eyeY + eyeR + 2f * unit, cx + bodyW * 0.22f, eyeY + eyeR + 13f * unit)
-                canvas.drawArc(smileRect, 10f, 160f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.STROKE
-                    strokeWidth = 2.4f * unit
-                    strokeCap = Paint.Cap.ROUND
-                    color = Color.parseColor("#422006")
-                })
-
-                // Cozy Red Santa Hat + white brim & pom-pom
-                val hatPath = Path().apply {
-                    moveTo(bodyRect.left - 3f * unit, bodyRect.top + bodyH * 0.14f)
-                    quadTo(cx, zone.top - 4f * unit, bodyRect.left - bodyW * 0.32f, bodyRect.top + bodyH * 0.38f)
-                    lineTo(bodyRect.right + 3f * unit, bodyRect.top + bodyH * 0.14f)
-                    close()
-                }
-                canvas.drawPath(hatPath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#DC2626") })
-                val brimRect = RectF(bodyRect.left - 4f * unit, bodyRect.top + bodyH * 0.08f, bodyRect.right + 4f * unit, bodyRect.top + bodyH * 0.20f)
-                canvas.drawRoundRect(brimRect, 6f * unit, 6f * unit, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-                canvas.drawCircle(bodyRect.left - bodyW * 0.30f, bodyRect.top + bodyH * 0.39f, 6.5f * unit, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
             }
 
             "winter_crystal" -> {
@@ -1698,6 +1753,461 @@ object WidgetCanvasRenderer {
             if (checked) itemPaint.flags = itemPaint.flags or Paint.STRIKE_THRU_TEXT_FLAG
             canvas.drawText(label.take(32), boxR.right + 9f * unit, y, itemPaint)
             y += rowStep.coerceAtMost(28f * unit)
+        }
+    }
+
+    // 13. NEW EXPANDED TEMPLATES ACROSS ALL 8 CATEGORIES
+    private fun drawOriginMusicVinyl(canvas: Canvas, rect: RectF, cfg: WidgetConfig, now: LocalDateTime, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        val discR = min(rect.height() * 0.46f, rect.width() * 0.24f)
+        val cx = rect.left + discR + 4f * unit
+        val cy = rect.centerY()
+
+        // Vinyl disc grooves
+        canvas.drawCircle(cx, cy, discR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#090B10") })
+        for (i in 1..3) {
+            canvas.drawCircle(cx, cy, discR * (0.90f - i * 0.13f), Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 1.1f * unit
+                color = Color.argb(46, 255, 255, 255)
+            })
+        }
+        // Center album art (supports user's custom photo!)
+        val artR = discR * 0.44f
+        val artClip = Path().apply { addCircle(cx, cy, artR, Path.Direction.CW) }
+        canvas.save()
+        canvas.clipPath(artClip)
+        drawPhotoOrArtwork(canvas, RectF(cx - artR, cy - artR, cx + artR, cy + artR), cfg.photoPath, cfg.photoArtworkId, accentCol)
+        canvas.restore()
+        canvas.drawCircle(cx, cy, 4f * unit, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#090B10") })
+
+        val infoLeft = cx + discR + 14f * unit
+        if (infoLeft < rect.right - 20f * unit) {
+            canvas.drawText(cfg.quoteAuthor.ifBlank { "ATOMIC AUDIO" }.uppercase(ruLocale), infoLeft, rect.top + 13f * unit, createTextPaint(cfg, 9.5f * unit, accentCol, true))
+            canvas.drawText(cfg.quoteText.ifBlank { "MIDNIGHT CITY" }.take(18), infoLeft, rect.centerY() - 2f * unit, createTextPaint(cfg, 16f * unit, textCol, true))
+
+            // Equalizer waveform bars
+            val bars = 14
+            val barW = 3.2f * unit
+            val gap = ((rect.right - infoLeft) - bars * barW) / bars.coerceAtLeast(1)
+            for (i in 0 until bars) {
+                val hRatio = 0.28f + 0.72f * abs(sin((i * 0.65f + now.second * 0.25f).toDouble())).toFloat()
+                val bh = 18f * unit * hRatio
+                val bx = infoLeft + i * (barW + gap)
+                val by = rect.bottom - 6f * unit
+                canvas.drawRoundRect(
+                    RectF(bx, by - bh, bx + barW, by),
+                    2f * unit, 2f * unit,
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (i % 3 == 0) accentCol else applyAlpha(textCol, 0.72f) }
+                )
+            }
+        }
+    }
+
+    private fun drawOriginZenSphere(canvas: Canvas, rect: RectF, cfg: WidgetConfig, now: LocalDateTime, telemetry: DeviceTelemetry, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        val r = min(rect.width(), rect.height()) * 0.34f
+        val cx = rect.centerX()
+        val cy = rect.centerY() - 8f * unit
+
+        canvas.drawCircle(cx, cy, r * 1.18f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(cx, cy, r * 1.2f, applyAlpha(accentCol, 0.42f), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        })
+        canvas.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, Color.argb(210, 255, 255, 255), applyAlpha(accentCol, 0.65f), Shader.TileMode.CLAMP)
+        })
+        canvas.drawText(now.format(DateTimeFormatter.ofPattern("HH:mm")), cx, cy + 6f * unit, createTextPaint(cfg, 18f * unit, Color.parseColor("#090B10"), true).apply { textAlign = Paint.Align.CENTER })
+        val label = "${cfg.quoteText.ifBlank { "БАЛАНС" }} · ${telemetry.batteryPct}%"
+        canvas.drawText(label.uppercase(ruLocale), cx, rect.bottom - 3f * unit, createTextPaint(cfg, 10f * unit, subCol, true).apply { textAlign = Paint.Align.CENTER })
+    }
+
+    private fun drawWordClockRu(canvas: Canvas, rect: RectF, cfg: WidgetConfig, now: LocalDateTime, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val dimCol = applyAlpha(parseColorSafe(cfg.subtextColorHex), 0.36f)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        val h12 = now.hour % 12
+        val m = now.minute
+        val hourWords = listOf("ДВЕНАДЦАТЬ", "ЧАС", "ДВА", "ТРИ", "ЧЕТЫРЕ", "ПЯТЬ", "ШЕСТЬ", "СЕМЬ", "ВОСЕМЬ", "ДЕВЯТЬ", "ДЕСЯТЬ", "ОДИННАДЦАТЬ")
+        val activeHour = hourWords[h12]
+        val activeMinBucket = when {
+            m < 10 -> "РОВНО"
+            m < 20 -> "ДЕСЯТЬ"
+            m < 30 -> "ДВАДЦАТЬ"
+            m < 40 -> "ТРИДЦАТЬ"
+            m < 50 -> "СОРОК"
+            else -> "ПЯТЬДЕСЯТ"
+        }
+
+        val rows = listOf(
+            listOf("СЕЙЧАС" to true, "ВРЕМЯ" to false, activeHour to true),
+            listOf("ДВА" to (h12 == 2), "ПЯТЬ" to (h12 == 5), "СЕМЬ" to (h12 == 7), "ЧАСОВ" to true),
+            listOf(activeMinBucket to true, "ПЯТНАДЦАТЬ" to false),
+            listOf("МИНУТ" to (m >= 10), String.format("%02d:%02d", now.hour, now.minute) to true)
+        )
+
+        val rowStep = rect.height() / rows.size
+        rows.forEachIndexed { rIdx, tokens ->
+            var x = rect.left
+            val y = rect.top + (rIdx + 0.74f) * rowStep
+            val sz = if (cfg.size == WidgetSize.SMALL) 11.5f else 14.5f
+            tokens.forEach { (word, lit) ->
+                val col = if (lit) (if (rIdx == 0 && word == "СЕЙЧАС" || word.contains(":")) accentCol else textCol) else dimCol
+                val p = createTextPaint(cfg, sz * unit, col, lit)
+                if (x + p.measureText(word) <= rect.right + 4f) {
+                    canvas.drawText(word, x, y, p)
+                    x += p.measureText("$word  ")
+                }
+            }
+        }
+    }
+
+    private fun drawOrbitalRingsClock(canvas: Canvas, rect: RectF, cfg: WidgetConfig, now: LocalDateTime, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        val cx = rect.centerX()
+        val cy = rect.centerY()
+        val maxR = min(rect.width(), rect.height()) * 0.46f
+        val progresses = listOf(
+            (now.second / 60f).coerceIn(0.05f, 1f) to maxR,
+            (now.minute / 60f).coerceIn(0.05f, 1f) to maxR * 0.76f,
+            ((now.hour % 12) / 12f).coerceIn(0.08f, 1f) to maxR * 0.52f
+        )
+
+        progresses.forEachIndexed { idx, (prog, r) ->
+            val oval = RectF(cx - r, cy - r, cx + r, cy + r)
+            val stroke = 4.8f * unit
+            canvas.drawArc(oval, -90f, 360f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = stroke
+                color = applyAlpha(subCol, 0.18f)
+            })
+            val col = if (idx == 0) accentCol else if (idx == 1) textCol else applyAlpha(accentCol, 0.72f)
+            canvas.drawArc(oval, -90f, 360f * prog, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = stroke
+                strokeCap = Paint.Cap.ROUND
+                color = col
+            })
+        }
+
+        canvas.drawText(
+            now.format(DateTimeFormatter.ofPattern("HH:mm")),
+            cx, cy + 5f * unit,
+            createTextPaint(cfg, 16f * unit, textCol, true).apply { textAlign = Paint.Align.CENTER }
+        )
+    }
+
+    private fun drawXPanelEqualizer(canvas: Canvas, rect: RectF, cfg: WidgetConfig, telemetry: DeviceTelemetry, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        canvas.drawText("SYS.SPECTRUM // 120HZ", rect.left, rect.top + 11f * unit, createTextPaint(cfg, 10f * unit, accentCol, true))
+
+        val cols = listOf(
+            "BAT" to (telemetry.batteryPct / 100f),
+            "RAM" to (telemetry.ramPct / 100f),
+            "ROM" to (telemetry.storagePct / 100f),
+            "TMP" to ((telemetry.batteryTempC / 50f).coerceIn(0.2f, 0.95f))
+        )
+        val topArea = rect.top + 20f * unit
+        val botArea = rect.bottom - 16f * unit
+        val colW = rect.width() / cols.size
+        val segments = 8
+
+        cols.forEachIndexed { idx, (lbl, pct) ->
+            val left = rect.left + idx * colW + colW * 0.18f
+            val right = rect.left + (idx + 1) * colW - colW * 0.18f
+            val segH = (botArea - topArea) / segments
+            val litCount = (pct * segments).roundToInt().coerceIn(1, segments)
+            for (s in 0 until segments) {
+                val syBottom = botArea - s * segH
+                val syTop = syBottom - segH * 0.70f
+                val active = s < litCount
+                canvas.drawRoundRect(
+                    RectF(left, syTop, right, syBottom),
+                    3f * unit, 3f * unit,
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = if (active) (if (s >= segments - 2) accentCol else textCol) else applyAlpha(subCol, 0.18f)
+                    }
+                )
+            }
+            canvas.drawText(lbl, (left + right) / 2f, rect.bottom - 2f * unit, createTextPaint(cfg, 9.5f * unit, subCol, true).apply { textAlign = Paint.Align.CENTER })
+        }
+    }
+
+    private fun drawBatteryEcosystem(canvas: Canvas, rect: RectF, cfg: WidgetConfig, telemetry: DeviceTelemetry, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        val devices = listOf(
+            "📱" to telemetry.batteryPct,
+            "🎧" to 94,
+            "⌚" to 76,
+            "🔋" to 100
+        )
+        val cols = if (rect.width() > rect.height() * 1.4f) 4 else 2
+        val rows = if (cols == 4) 1 else 2
+        val cellW = rect.width() / cols
+        val cellH = rect.height() / rows
+
+        devices.forEachIndexed { i, (icon, pct) ->
+            val c = i % cols
+            val r = i / cols
+            val cx = rect.left + (c + 0.5f) * cellW
+            val cy = rect.top + (r + 0.5f) * cellH
+            val rad = min(cellW, cellH) * 0.34f
+            drawArcGauge(canvas, cx, cy - 3f * unit, rad, pct / 100f, accentCol, subCol, 4.8f * unit)
+            canvas.drawText(icon, cx, cy + 2f * unit, createTextPaint(cfg, 13f * unit, textCol, true).apply { textAlign = Paint.Align.CENTER })
+            canvas.drawText("$pct%", cx, cy + rad + 9f * unit, createTextPaint(cfg, 9.5f * unit, textCol, true).apply { textAlign = Paint.Align.CENTER })
+        }
+    }
+
+    private fun drawCalendarAgenda(canvas: Canvas, rect: RectF, cfg: WidgetConfig, today: LocalDate, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        val splitX = rect.left + rect.width() * 0.34f
+        canvas.drawText(today.format(DateTimeFormatter.ofPattern("EEE", ruLocale)).uppercase(ruLocale), rect.left, rect.top + 13f * unit, createTextPaint(cfg, 11.5f * unit, accentCol, true))
+        canvas.drawText(today.dayOfMonth.toString(), rect.left, rect.centerY() + 18f * unit, createTextPaint(cfg, 44f * unit, textCol, true))
+        canvas.drawText(today.format(DateTimeFormatter.ofPattern("MMM", ruLocale)).uppercase(ruLocale), rect.left, rect.bottom - 4f * unit, createTextPaint(cfg, 11f * unit, subCol, true))
+
+        val events = listOf(
+            "10:00" to "Фокус-сессия и дизайн",
+            "14:30" to "Синхронизация проекта",
+            "19:00" to "Тренировка / Отдых"
+        )
+        var y = rect.top + 16f * unit
+        val step = (rect.height() - 10f * unit) / events.size
+        events.forEachIndexed { idx, (tm, title) ->
+            val barCol = if (idx == 0) accentCol else applyAlpha(accentCol, 0.45f)
+            canvas.drawRoundRect(RectF(splitX, y - 10f * unit, splitX + 3.5f * unit, y + 10f * unit), 2f * unit, 2f * unit, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = barCol })
+            canvas.drawText(tm, splitX + 10f * unit, y - 1f * unit, createTextPaint(cfg, 9.5f * unit, accentCol, true))
+            canvas.drawText(title.take(20), splitX + 10f * unit, y + 11f * unit, createTextPaint(cfg, 11.5f * unit, textCol, true))
+            y += step
+        }
+    }
+
+    private fun drawCalendarYearDots(canvas: Canvas, rect: RectF, cfg: WidgetConfig, today: LocalDate, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        val dayOfYear = today.dayOfYear
+        val totalDays = if (today.isLeapYear) 366 else 365
+        val pct = ((dayOfYear.toFloat() / totalDays) * 100f).roundToInt()
+
+        canvas.drawText("${today.year} · ДЕНЬ $dayOfYear/$totalDays", rect.left, rect.top + 11f * unit, createTextPaint(cfg, 10.5f * unit, textCol, true))
+        canvas.drawText("$pct%", rect.right, rect.top + 11f * unit, createTextPaint(cfg, 11f * unit, accentCol, true).apply { textAlign = Paint.Align.RIGHT })
+
+        val cols = if (rect.width() > rect.height() * 1.4f) 31 else 20
+        val rows = ceil(totalDays / cols.toFloat()).toInt()
+        val gridTop = rect.top + 20f * unit
+        val cw = rect.width() / cols
+        val ch = (rect.bottom - gridTop) / rows
+        val r = min(cw, ch) * 0.34f
+
+        for (d in 1..totalDays) {
+            val idx = d - 1
+            val cx = rect.left + (idx % cols + 0.5f) * cw
+            val cy = gridTop + (idx / cols + 0.5f) * ch
+            val col = when {
+                d < dayOfYear -> accentCol
+                d == dayOfYear -> Color.WHITE
+                else -> applyAlpha(subCol, 0.24f)
+            }
+            canvas.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = col })
+        }
+    }
+
+    private fun drawWeatherSunArc(canvas: Canvas, rect: RectF, cfg: WidgetConfig, now: LocalDateTime, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        canvas.drawText("${cfg.weatherCity.uppercase(ruLocale)} · ${conditionLabelRu(cfg.weatherCondition)}", rect.left, rect.top + 12f * unit, createTextPaint(cfg, 10.5f * unit, subCol, true))
+        canvas.drawText(formatTemp(cfg.weatherTempC, cfg.useCelsius), rect.right, rect.top + 22f * unit, createTextPaint(cfg, 24f * unit, textCol, true).apply { textAlign = Paint.Align.RIGHT })
+
+        // Horizon sun arc
+        val arcRect = RectF(rect.left + 14f * unit, rect.centerY() - 12f * unit, rect.right - 14f * unit, rect.bottom + 26f * unit)
+        canvas.drawArc(arcRect, 180f, 180f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2.2f * unit
+            color = applyAlpha(accentCol, 0.55f)
+        })
+        val dayProg = ((now.hour * 60 + now.minute) / 1440f).coerceIn(0.1f, 0.9f)
+        val ang = Math.toRadians(180.0 + 180.0 * dayProg)
+        val sunX = arcRect.centerX() + (arcRect.width() / 2f) * cos(ang).toFloat()
+        val sunY = arcRect.centerY() + (arcRect.height() / 2f) * sin(ang).toFloat()
+        canvas.drawCircle(sunX, sunY, 6.5f * unit, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentCol })
+
+        canvas.drawText("☀ 07:45", rect.left, rect.bottom - 3f * unit, createTextPaint(cfg, 9.5f * unit, subCol, true))
+        canvas.drawText("ВЕТЕР 4 М/С · УФ 2", rect.centerX(), rect.bottom - 3f * unit, createTextPaint(cfg, 9.5f * unit, textCol, true).apply { textAlign = Paint.Align.CENTER })
+        canvas.drawText("☾ 16:30", rect.right, rect.bottom - 3f * unit, createTextPaint(cfg, 9.5f * unit, subCol, true).apply { textAlign = Paint.Align.RIGHT })
+    }
+
+    private fun drawWeatherDuoGiant(canvas: Canvas, rect: RectF, cfg: WidgetConfig, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        val v = if (cfg.useCelsius) cfg.weatherTempC else (cfg.weatherTempC * 9f / 5f + 32f).roundToInt()
+        val numStr = "${if (v > 0) "+$v" else "$v"}°"
+        val bigPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = min(rect.height() * 0.58f, rect.width() * 0.62f) * cfg.fontScale
+            color = textCol
+            typeface = resolveTypeface(cfg.fontFamily, true)
+            textSkewX = -0.18f
+            setShadowLayer(6f * unit, 0f, 3f * unit, Color.argb(65, 0, 0, 0))
+        }
+        canvas.drawText(cfg.weatherCity.uppercase(ruLocale), rect.left, rect.top + 13f * unit, createTextPaint(cfg, 11f * unit, accentCol, true))
+        canvas.drawText(numStr, rect.left, rect.centerY() + bigPaint.textSize * 0.34f, bigPaint)
+        canvas.drawText(conditionLabelRu(cfg.weatherCondition), rect.left, rect.bottom - 3f * unit, createTextPaint(cfg, 11.5f * unit, subCol, true))
+    }
+
+    private fun drawPhotoFilmStrip(canvas: Canvas, cardRect: RectF, cfg: WidgetConfig, now: LocalDateTime, unit: Float) {
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val holePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(200, 22, 25, 34) }
+
+        val barH = 18f * unit
+        val count = 10
+        val step = cardRect.width() / count
+        for (i in 0 until count) {
+            val left = cardRect.left + i * step + step * 0.24f
+            val right = left + step * 0.52f
+            canvas.drawRoundRect(RectF(left, cardRect.top + 4f * unit, right, cardRect.top + barH - 3f * unit), 2.5f * unit, 2.5f * unit, holePaint)
+            canvas.drawRoundRect(RectF(left, cardRect.bottom - barH + 3f * unit, right, cardRect.bottom - 4f * unit), 2.5f * unit, 2.5f * unit, holePaint)
+        }
+
+        val frame = RectF(cardRect.left + 10f * unit, cardRect.top + barH + 2f * unit, cardRect.right - 10f * unit, cardRect.bottom - barH - 2f * unit)
+        val clip = Path().apply { addRoundRect(frame, 8f * unit, 8f * unit, Path.Direction.CW) }
+        canvas.save()
+        canvas.clipPath(clip)
+        drawPhotoOrArtwork(canvas, frame, cfg.photoPath, cfg.photoArtworkId, accentCol)
+        canvas.drawText(cfg.photoCaption.ifBlank { "KROMA 400 // 24A" }, frame.left + 8f * unit, frame.bottom - 7f * unit, createTextPaint(cfg, 9.5f * unit, accentCol, true))
+        canvas.drawText(now.format(DateTimeFormatter.ofPattern("HH:mm")), frame.right - 8f * unit, frame.bottom - 7f * unit, createTextPaint(cfg, 9.5f * unit, textCol, true).apply { textAlign = Paint.Align.RIGHT })
+        canvas.restore()
+    }
+
+    private fun drawPhotoVinylSleeve(canvas: Canvas, rect: RectF, cfg: WidgetConfig, unit: Float) {
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+        val textCol = parseColorSafe(cfg.textColorHex)
+
+        val size = min(rect.width() * 0.72f, rect.height() * 0.76f)
+        val discCx = rect.right - size * 0.36f
+        val cy = rect.centerY() - 6f * unit
+        canvas.drawCircle(discCx, cy, size * 0.46f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0B0C10") })
+        canvas.drawCircle(discCx, cy, size * 0.16f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentCol })
+
+        val sleeve = RectF(rect.left, cy - size / 2f, rect.left + size, cy + size / 2f)
+        val clip = Path().apply { addRoundRect(sleeve, 10f * unit, 10f * unit, Path.Direction.CW) }
+        canvas.save()
+        canvas.clipPath(clip)
+        drawPhotoOrArtwork(canvas, sleeve, cfg.photoPath, cfg.photoArtworkId, accentCol)
+        canvas.restore()
+
+        canvas.drawText(cfg.photoCaption.ifBlank { "SYNTHWAVE LP" }, rect.left, rect.bottom - 2f * unit, createTextPaint(cfg, 10.5f * unit, textCol, true))
+    }
+
+    private fun drawCountdownRing(canvas: Canvas, rect: RectF, cfg: WidgetConfig, today: LocalDate, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        val target = runCatching { LocalDate.parse(cfg.eventDateIso) }.getOrDefault(today.plusDays(30))
+        val rawDiff = ChronoUnit.DAYS.between(today, target)
+        val daysVal = if (cfg.countUpMode) abs(ChronoUnit.DAYS.between(target, today)) else rawDiff.coerceAtLeast(0)
+        val pct = (1f - (daysVal.coerceAtMost(365) / 365f)).coerceIn(0.08f, 1f)
+
+        val r = min(rect.width(), rect.height()) * 0.35f
+        val cx = rect.centerX()
+        val cy = rect.centerY() - 6f * unit
+        drawArcGauge(canvas, cx, cy, r, pct, accentCol, subCol, 7.5f * unit)
+        canvas.drawText("$daysVal", cx, cy + 7f * unit, createTextPaint(cfg, 22f * unit, textCol, true).apply { textAlign = Paint.Align.CENTER })
+        canvas.drawText("ДН", cx, cy + 19f * unit, createTextPaint(cfg, 8.5f * unit, accentCol, true).apply { textAlign = Paint.Align.CENTER })
+        canvas.drawText(cfg.eventTitle.take(18), cx, rect.bottom - 2f * unit, createTextPaint(cfg, 10.5f * unit, subCol, true).apply { textAlign = Paint.Align.CENTER })
+    }
+
+    private fun drawCountdownBoard(canvas: Canvas, rect: RectF, cfg: WidgetConfig, now: LocalDateTime, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        val targetDate = runCatching { LocalDate.parse(cfg.eventDateIso) }.getOrDefault(now.toLocalDate().plusDays(30))
+        val targetDt = targetDate.atStartOfDay()
+        val totalMinutes = abs(ChronoUnit.MINUTES.between(now, targetDt))
+        val d = totalMinutes / (24 * 60)
+        val h = (totalMinutes / 60) % 24
+        val m = totalMinutes % 60
+
+        canvas.drawText(cfg.eventTitle.uppercase(ruLocale), rect.left, rect.top + 12f * unit, createTextPaint(cfg, 11f * unit, accentCol, true))
+
+        val units = listOf("ДНИ" to String.format("%02d", d), "ЧАСЫ" to String.format("%02d", h), "МИН" to String.format("%02d", m))
+        val gap = 8f * unit
+        val cw = (rect.width() - gap * 2f) / 3f
+        val top = rect.top + 22f * unit
+        units.forEachIndexed { idx, (lbl, v) ->
+            val box = RectF(rect.left + idx * (cw + gap), top, rect.left + idx * (cw + gap) + cw, rect.bottom)
+            canvas.drawRoundRect(box, 12f * unit, 12f * unit, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(120, 20, 25, 38) })
+            canvas.drawText(v, box.centerX(), box.centerY() + 8f * unit, createTextPaint(cfg, 26f * unit, textCol, true).apply { textAlign = Paint.Align.CENTER })
+            canvas.drawText(lbl, box.centerX(), box.bottom - 6f * unit, createTextPaint(cfg, 8.5f * unit, subCol, true).apply { textAlign = Paint.Align.CENTER })
+        }
+    }
+
+    private fun drawQuoteTerminal(canvas: Canvas, rect: RectF, cfg: WidgetConfig, now: LocalDateTime, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        val dotColors = listOf("#EF4444", "#F59E0B", "#10B981")
+        dotColors.forEachIndexed { i, hex ->
+            canvas.drawCircle(rect.left + (i * 11f + 5f) * unit, rect.top + 7f * unit, 4f * unit, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor(hex) })
+        }
+        canvas.drawText(cfg.quoteAuthor.ifBlank { "kroma://note.sh" }, rect.right, rect.top + 10f * unit, createTextPaint(cfg, 9.5f * unit, subCol, true).apply { textAlign = Paint.Align.RIGHT })
+
+        val bodyPaint = createTextPaint(cfg, 12.5f * unit, textCol, false)
+        val lines = wrapText("> ${cfg.quoteText}", bodyPaint, rect.width())
+        var y = rect.top + 32f * unit
+        lines.take(3).forEach { ln ->
+            canvas.drawText(ln, rect.left, y, bodyPaint)
+            y += bodyPaint.textSize * 1.32f
+        }
+        canvas.drawText("READY · ${now.format(DateTimeFormatter.ofPattern("HH:mm"))} ▋", rect.left, rect.bottom - 3f * unit, createTextPaint(cfg, 9.5f * unit, accentCol, true))
+    }
+
+    private fun drawQuoteHabitWeek(canvas: Canvas, rect: RectF, cfg: WidgetConfig, today: LocalDate, unit: Float) {
+        val textCol = parseColorSafe(cfg.textColorHex)
+        val subCol = parseColorSafe(cfg.subtextColorHex)
+        val accentCol = parseColorSafe(cfg.accentColorHex)
+
+        canvas.drawText(cfg.quoteAuthor.ifBlank { "🔥 СЕРИЯ: 12 ДНЕЙ" }.uppercase(ruLocale), rect.left, rect.top + 12f * unit, createTextPaint(cfg, 10f * unit, accentCol, true))
+        canvas.drawText(cfg.quoteText.ifBlank { "Ежедневный фокус" }.take(28), rect.left, rect.top + 29f * unit, createTextPaint(cfg, 14f * unit, textCol, true))
+
+        val days = listOf("ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС")
+        val curDow = today.dayOfWeek.value // 1..7
+        val slotW = rect.width() / 7f
+        val cy = rect.bottom - 18f * unit
+        days.forEachIndexed { idx, lbl ->
+            val cx = rect.left + (idx + 0.5f) * slotW
+            val done = idx + 1 <= curDow
+            val r = min(slotW * 0.36f, 13f * unit)
+            canvas.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (done) accentCol else applyAlpha(subCol, 0.20f)
+            })
+            val tCol = if (done) Color.parseColor("#090A0F") else subCol
+            canvas.drawText(lbl, cx, cy + 3.5f * unit, createTextPaint(cfg, 8.5f * unit, tCol, true).apply { textAlign = Paint.Align.CENTER })
         }
     }
 

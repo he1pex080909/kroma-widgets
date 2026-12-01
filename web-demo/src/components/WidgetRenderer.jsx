@@ -89,77 +89,14 @@ function SideDecorGraphic({ cfg, mirror = false }) {
   const decor = cfg.sideDecorId || 'none';
   if (decor === 'none') return null;
 
-  if (decor === 'holiday_buddy') {
+  if (decor === 'mono_rings') {
     return (
-      <svg
-        viewBox="0 0 120 120"
-        style={{
-          height: '102%',
-          width: 'auto',
-          maxWidth: '100%',
-          transform: mirror ? 'scaleX(-1)' : 'none',
-          filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.28))',
-        }}
-      >
-        <defs>
-          <linearGradient id="buddyBody" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#FEF08A" />
-            <stop offset="55%" stopColor="#EAB308" />
-            <stop offset="100%" stopColor="#CA8A04" />
-          </linearGradient>
-          <clipPath id="capsuleClip">
-            <rect x="28" y="34" width="46" height="78" rx="23" />
-          </clipPath>
-        </defs>
-        {/* Candy cane */}
-        <path
-          d="M 88 112 L 88 30 A 13 13 0 0 1 114 30 L 114 40"
-          fill="none"
-          stroke="#F8FAFC"
-          strokeWidth="9"
-          strokeLinecap="round"
-        />
-        <path
-          d="M 88 112 L 88 30 A 13 13 0 0 1 114 30 L 114 40"
-          fill="none"
-          stroke="#DC2626"
-          strokeWidth="9"
-          strokeDasharray="9 9"
-        />
-        {/* Ribbon bow on candy cane */}
-        <circle cx="88" cy="64" r="5" fill="#16A34A" />
-        <path d="M 80 60 L 88 64 L 80 69 Z M 96 60 L 88 64 L 96 69 Z" fill="#DC2626" />
-
-        {/* Capsule Character Body */}
-        <g clipPath="url(#capsuleClip)">
-          <rect x="28" y="34" width="46" height="78" rx="23" fill="url(#buddyBody)" />
-          {/* Denim overalls */}
-          <rect x="26" y="79" width="50" height="36" fill="#1D4ED8" />
-          <rect x="36" y="71" width="30" height="14" rx="3" fill="#1E40AF" />
-          {/* Goggle strap */}
-          <rect x="26" y="53" width="50" height="7" fill="#1E293B" />
-        </g>
-
-        {/* Arms */}
-        <path d="M 29 76 Q 19 84 27 92" fill="none" stroke="#EAB308" strokeWidth="6" strokeLinecap="round" />
-        <path d="M 73 74 Q 84 72 88 68" fill="none" stroke="#EAB308" strokeWidth="6" strokeLinecap="round" />
-        <circle cx="88" cy="68" r="4.5" fill="#1E293B" />
-
-        {/* Silver Cyclops Goggle */}
-        <circle cx="51" cy="56" r="14.5" fill="#CBD5E1" stroke="#64748B" strokeWidth="2" />
-        <circle cx="51" cy="56" r="11" fill="#FFFFFF" />
-        <circle cx="51" cy="56" r="5.5" fill="#78350F" />
-        <circle cx="51" cy="56" r="2.8" fill="#090A0F" />
-        <circle cx="49" cy="54" r="1.5" fill="#FFFFFF" />
-
-        {/* Cheerful Grin */}
-        <path d="M 42 73 Q 51 80 60 73" fill="#FFFFFF" stroke="#422006" strokeWidth="2" strokeLinecap="round" />
-
-        {/* Cozy Santa Hat */}
-        <path d="M 25 42 Q 48 6 12 64 L 30 46 Z" fill="#DC2626" />
-        <path d="M 24 41 Q 51 8 76 41 Z" fill="#DC2626" />
-        <rect x="22" y="35" width="56" height="11" rx="5.5" fill="#FFFFFF" />
-        <circle cx="12" cy="64" r="6.5" fill="#FFFFFF" />
+      <svg viewBox="0 0 100 100" style={{ width: '78%', height: '78%', transform: mirror ? 'scaleX(-1)' : 'none' }}>
+        <circle cx="50" cy="50" r="36" fill="none" stroke={hexToRgba(cfg.accentColorHex, 0.42)} strokeWidth="1.3" />
+        <circle cx="50" cy="50" r="24" fill="none" stroke={hexToRgba(cfg.accentColorHex, 0.22)} strokeWidth="1.2" />
+        <line x1="8" y1="50" x2="92" y2="50" stroke={hexToRgba(cfg.accentColorHex, 0.14)} strokeWidth="1" />
+        <line x1="50" y1="8" x2="50" y2="92" stroke={hexToRgba(cfg.accentColorHex, 0.14)} strokeWidth="1" />
+        <circle cx="50" cy="50" r="3.2" fill={hexToRgba(cfg.accentColorHex, 0.72)} />
       </svg>
     );
   }
@@ -265,16 +202,21 @@ export function WidgetRenderer({ config, now, telemetry, compact = false, onTogg
   const alignMap = { LEFT: 'flex-start', CENTER: 'center', RIGHT: 'flex-end' };
   const textAlignCss = cfg.textAlign.toLowerCase();
 
-  // Compute background surface style
+  // Compute background surface style (universal custom photo support across ALL modes!)
+  const hasCustomPhoto = Boolean(cfg.photoDataUrl);
+  const effectiveAlpha = hasCustomPhoto && cfg.bgMode !== 'PHOTO'
+    ? Math.min(0.62, Math.max(0.18, cfg.bgOpacity * 0.48))
+    : cfg.bgOpacity;
+
   let surfaceStyle = {};
   if (cfg.bgMode === 'SOLID') {
-    surfaceStyle = { backgroundColor: hexToRgba(cfg.bgColorHex, cfg.bgOpacity) };
+    surfaceStyle = { backgroundColor: hexToRgba(cfg.bgColorHex, effectiveAlpha) };
   } else if (cfg.bgMode === 'GRADIENT') {
     surfaceStyle = {
-      backgroundImage: `linear-gradient(${cfg.gradientAngle}deg, ${hexToRgba(cfg.bgColorHex, cfg.bgOpacity)}, ${hexToRgba(cfg.bgColor2Hex, cfg.bgOpacity)})`,
+      backgroundImage: `linear-gradient(${cfg.gradientAngle}deg, ${hexToRgba(cfg.bgColorHex, effectiveAlpha)}, ${hexToRgba(cfg.bgColor2Hex, effectiveAlpha)})`,
     };
   } else if (cfg.bgMode === 'LIQUID_GLASS') {
-    const a = Math.min(0.92, Math.max(0.24, cfg.bgOpacity));
+    const a = Math.min(0.92, Math.max(0.20, effectiveAlpha));
     surfaceStyle = {
       backgroundImage: `radial-gradient(circle at 84% 16%, ${hexToRgba(cfg.accentColorHex, 0.22)}, transparent 58%), linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 44%), linear-gradient(${cfg.gradientAngle}deg, ${hexToRgba(cfg.bgColorHex, a)}, ${hexToRgba(cfg.bgColor2Hex, a * 0.82)})`,
       backdropFilter: 'blur(18px) saturate(150%)',
@@ -282,7 +224,7 @@ export function WidgetRenderer({ config, now, telemetry, compact = false, onTogg
     };
   } else if (cfg.bgMode === 'PATTERN') {
     surfaceStyle = {
-      backgroundColor: hexToRgba(cfg.bgColorHex, cfg.bgOpacity),
+      backgroundColor: hexToRgba(cfg.bgColorHex, effectiveAlpha),
       ...getPatternOverlay(cfg.patternId, cfg.accentColorHex),
     };
   } else if (cfg.bgMode === 'PHOTO') {
@@ -310,11 +252,13 @@ export function WidgetRenderer({ config, now, telemetry, compact = false, onTogg
   };
 
   const renderInner = () => {
-    const styleKey = cfg.size === 'PILL' && !['atomic_capsule', 'origin_liquid_clock', 'analog_swiss', 'stacked_duo_clock'].includes(cfg.templateStyle)
+    const styleKey = cfg.size === 'PILL' && !['pure_backdrop', 'atomic_capsule', 'origin_liquid_clock', 'analog_swiss', 'stacked_duo_clock'].includes(cfg.templateStyle)
       ? 'atomic_capsule'
       : cfg.templateStyle;
 
     switch (styleKey) {
+      case 'pure_backdrop':
+        return null;
       case 'stacked_duo_clock': {
         const layout = cfg.clockLayout || 'STACKED_LEFT';
         const italicCss = cfg.clockItalic !== false ? 'italic' : 'normal';
@@ -587,6 +531,476 @@ export function WidgetRenderer({ config, now, telemetry, compact = false, onTogg
               <div style={{ fontSize: 28 * scale, fontWeight: 900, color: cfg.textColorHex, lineHeight: 1, letterSpacing: -0.6 }}>
                 {telemetry.batteryPct}%
               </div>
+            </div>
+          </div>
+        );
+      }
+
+      case 'origin_music_vinyl': {
+        const discSz = compact ? 74 : 92;
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: '100%' }}>
+            <div
+              style={{
+                width: discSz,
+                height: discSz,
+                borderRadius: '50%',
+                background: 'repeating-radial-gradient(circle, #0B0D14 0px, #0B0D14 4px, #1D2233 5px, #0B0D14 6px)',
+                display: 'grid',
+                placeItems: 'center',
+                flexShrink: 0,
+                boxShadow: '0 6px 16px rgba(0,0,0,0.45)',
+              }}
+            >
+              <div
+                style={{
+                  width: discSz * 0.46,
+                  height: discSz * 0.46,
+                  borderRadius: '50%',
+                  ...getArtworkBg(cfg),
+                  display: 'grid',
+                  placeItems: 'center',
+                  border: '1.5px solid rgba(255,255,255,0.28)',
+                }}
+              >
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#090A0F' }} />
+              </div>
+            </div>
+            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '90%' }}>
+              <div>
+                <div style={{ fontSize: 8.5 * scale, fontWeight: 900, color: cfg.accentColorHex, letterSpacing: 0.6 }}>
+                  {(cfg.quoteAuthor || 'ATOMIC AUDIO · HI-RES').toUpperCase()}
+                </div>
+                <div style={{ fontSize: 14 * scale, fontWeight: 900, color: cfg.textColorHex, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {cfg.quoteText || 'MIDNIGHT CITY'}
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 22 }}>
+                {Array.from({ length: 14 }).map((_, i) => {
+                  const hPct = 28 + Math.round(72 * Math.abs(Math.sin(i * 0.65 + now.getSeconds() * 0.35)));
+                  return (
+                    <span
+                      key={i}
+                      style={{
+                        flex: 1,
+                        height: `${hPct}%`,
+                        borderRadius: 99,
+                        background: i % 3 === 0 ? cfg.accentColorHex : hexToRgba(cfg.textColorHex, 0.7),
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      case 'origin_zen_sphere': {
+        const sz = compact ? 66 : 82;
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', height: '100%' }}>
+            <div
+              style={{
+                width: sz,
+                height: sz,
+                borderRadius: '50%',
+                background: `radial-gradient(circle at 32% 28%, #FFFFFF 0%, ${cfg.accentColorHex} 68%, rgba(0,0,0,0.2) 100%)`,
+                boxShadow: `0 0 26px ${hexToRgba(cfg.accentColorHex, 0.45)}`,
+                display: 'grid',
+                placeItems: 'center',
+              }}
+            >
+              <span style={{ fontSize: 15 * scale, fontWeight: 900, color: '#080A10' }}>{hh}:{mm}</span>
+            </div>
+            <div style={{ fontSize: 9.5 * scale, fontWeight: 800, color: cfg.subtextColorHex, letterSpacing: 0.6 }}>
+              {(cfg.quoteText || 'БАЛАНС').toUpperCase()} · {telemetry.batteryPct}%
+            </div>
+          </div>
+        );
+      }
+
+      case 'clock_word_ru': {
+        const hourWords = ['ДВЕНАДЦАТЬ', 'ЧАС', 'ДВА', 'ТРИ', 'ЧЕТЫРЕ', 'ПЯТЬ', 'ШЕСТЬ', 'СЕМЬ', 'ВОСЕМЬ', 'ДЕВЯТЬ', 'ДЕСЯТЬ', 'ОДИННАДЦАТЬ'];
+        const h12 = now.getHours() % 12;
+        const m = now.getMinutes();
+        const minWord = m < 10 ? 'РОВНО' : m < 20 ? 'ДЕСЯТЬ' : m < 30 ? 'ДВАДЦАТЬ' : m < 40 ? 'ТРИДЦАТЬ' : m < 50 ? 'СОРОК' : 'ПЯТЬДЕСЯТ';
+        const rows = [
+          [{ w: 'СЕЙЧАС', on: true, acc: true }, { w: 'ВРЕМЯ', on: false }, { w: hourWords[h12], on: true }],
+          [{ w: 'ТРИ', on: h12 === 3 }, { w: 'ПЯТЬ', on: h12 === 5 }, { w: 'ЧАСОВ', on: true }],
+          [{ w: minWord, on: true }, { w: 'ПЯТНАДЦАТЬ', on: false }],
+          [{ w: 'МИНУТ', on: m >= 10 }, { w: `${hh}:${mm}`, on: true, acc: true }],
+        ];
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
+            {rows.map((r, rIdx) => (
+              <div key={rIdx} style={{ display: 'flex', gap: 8, flexWrap: 'nowrap', overflow: 'hidden' }}>
+                {r.map((tk, idx) => (
+                  <span
+                    key={idx}
+                    style={{
+                      fontSize: (cfg.size === 'SMALL' ? 10 : 12.5) * scale,
+                      fontWeight: tk.on ? 900 : 600,
+                      color: tk.on ? (tk.acc ? cfg.accentColorHex : cfg.textColorHex) : hexToRgba(cfg.subtextColorHex, 0.34),
+                      letterSpacing: 0.4,
+                    }}
+                  >
+                    {tk.w}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      case 'clock_orbital_rings': {
+        const sProg = Math.max(0.06, now.getSeconds() / 60);
+        const mProg = Math.max(0.06, now.getMinutes() / 60);
+        const hProg = Math.max(0.08, (now.getHours() % 12) / 12);
+        return (
+          <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', position: 'relative' }}>
+            <svg viewBox="0 0 100 100" style={{ width: '92%', height: '92%', transform: 'rotate(-90deg)' }}>
+              {[
+                { r: 44, p: sProg, col: cfg.accentColorHex },
+                { r: 33, p: mProg, col: cfg.textColorHex },
+                { r: 22, p: hProg, col: hexToRgba(cfg.accentColorHex, 0.72) },
+              ].map((ring, idx) => {
+                const c = 2 * Math.PI * ring.r;
+                return (
+                  <g key={idx}>
+                    <circle cx="50" cy="50" r={ring.r} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="4.8" />
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r={ring.r}
+                      fill="none"
+                      stroke={ring.col}
+                      strokeWidth="4.8"
+                      strokeDasharray={`${c * ring.p} ${c}`}
+                      strokeLinecap="round"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+            <span style={{ position: 'absolute', fontSize: 13 * scale, fontWeight: 900, color: cfg.textColorHex }}>
+              {hh}:{mm}
+            </span>
+          </div>
+        );
+      }
+
+      case 'xpanel_equalizer': {
+        const bars = [
+          { lbl: 'BAT', pct: telemetry.batteryPct / 100 },
+          { lbl: 'RAM', pct: telemetry.ramUsed / 16 },
+          { lbl: 'ROM', pct: telemetry.storageUsed / 256 },
+          { lbl: 'TMP', pct: Math.min(0.95, telemetry.tempC / 50) },
+        ];
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
+            <div style={{ fontSize: 9 * scale, fontWeight: 900, color: cfg.accentColorHex, letterSpacing: 0.6 }}>
+              SYS.SPECTRUM // 120HZ
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, flex: 1, padding: '6px 0 2px' }}>
+              {bars.map((b) => {
+                const lit = Math.max(1, Math.round(b.pct * 7));
+                return (
+                  <div key={b.lbl} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column-reverse', gap: 2.5, width: '100%', flex: 1, justifyContent: 'center' }}>
+                      {Array.from({ length: 7 }).map((_, sIdx) => (
+                        <span
+                          key={sIdx}
+                          style={{
+                            height: 5,
+                            borderRadius: 3,
+                            background: sIdx < lit ? (sIdx >= 5 ? cfg.accentColorHex : cfg.textColorHex) : 'rgba(255,255,255,0.14)',
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <span style={{ fontSize: 8.5 * scale, fontWeight: 800, color: cfg.subtextColorHex, marginTop: 3 }}>{b.lbl}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      }
+
+      case 'battery_ecosystem': {
+        const devs = [
+          { ic: '📱', pct: telemetry.batteryPct },
+          { ic: '🎧', pct: 94 },
+          { ic: '⌚', pct: 76 },
+          { ic: '🔋', pct: 100 },
+        ];
+        const cols = cfg.size === 'MEDIUM' ? 4 : 2;
+        return (
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6, height: '100%', placeItems: 'center' }}>
+            {devs.map((d, idx) => (
+              <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                <ArcGauge pct={d.pct} size={compact ? 42 : 48} stroke={4.5} accent={cfg.accentColorHex}>
+                  <span style={{ fontSize: 12 }}>{d.ic}</span>
+                </ArcGauge>
+                <span style={{ fontSize: 8.5 * scale, fontWeight: 800, color: cfg.textColorHex }}>{d.pct}%</span>
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      case 'calendar_agenda': {
+        const events = [
+          { t: '10:00', title: 'Фокус-сессия и дизайн' },
+          { t: '14:30', title: 'Синхронизация проекта' },
+          { t: '19:00', title: 'Тренировка / Отдых' },
+        ];
+        return (
+          <div style={{ display: 'grid', gridTemplateColumns: '0.68fr 1.32fr', gap: 10, height: '100%', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
+              <span style={{ fontSize: 9.5 * scale, fontWeight: 900, color: cfg.accentColorHex }}>{weekdayShort.toUpperCase()}</span>
+              <span style={{ fontSize: 36 * scale, fontWeight: 900, lineHeight: 0.95, color: cfg.textColorHex }}>{now.getDate()}</span>
+              <span style={{ fontSize: 9.5 * scale, fontWeight: 700, color: cfg.subtextColorHex }}>{shortDateRu.toUpperCase()}</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', gap: 4 }}>
+              {events.map((ev, idx) => (
+                <div key={idx} style={{ borderLeft: `3px solid ${idx === 0 ? cfg.accentColorHex : hexToRgba(cfg.accentColorHex, 0.45)}`, paddingLeft: 7 }}>
+                  <div style={{ fontSize: 8.5 * scale, fontWeight: 800, color: cfg.accentColorHex }}>{ev.t}</div>
+                  <div style={{ fontSize: 10 * scale, fontWeight: 700, color: cfg.textColorHex, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {ev.title}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      case 'calendar_year_dots': {
+        const start = new Date(now.getFullYear(), 0, 0);
+        const dayOfYear = Math.floor((now - start) / (1000 * 60 * 60 * 24));
+        const pct = Math.round((dayOfYear / 365) * 100);
+        const totalDots = 96;
+        const litDots = Math.round((dayOfYear / 365) * totalDots);
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5 * scale, fontWeight: 900 }}>
+              <span style={{ color: cfg.textColorHex }}>{now.getFullYear()} · ДЕНЬ {dayOfYear}/365</span>
+              <span style={{ color: cfg.accentColorHex }}>{pct}%</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(16, 1fr)', gap: 3.5, alignContent: 'center', flex: 1, paddingTop: 4 }}>
+              {Array.from({ length: totalDots }).map((_, i) => (
+                <span
+                  key={i}
+                  style={{
+                    width: compact ? 4.5 : 5.5,
+                    height: compact ? 4.5 : 5.5,
+                    borderRadius: '50%',
+                    background: i < litDots ? cfg.accentColorHex : i === litDots ? '#FFFFFF' : 'rgba(255,255,255,0.18)',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      case 'weather_sun_arc': {
+        const tempVal = cfg.useCelsius ? cfg.weatherTempC : Math.round((cfg.weatherTempC * 9) / 5 + 32);
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 10 * scale, fontWeight: 800, color: cfg.subtextColorHex }}>{cfg.weatherCity.toUpperCase()}</span>
+              <span style={{ fontSize: 20 * scale, fontWeight: 900, color: cfg.textColorHex }}>{tempVal > 0 ? `+${tempVal}` : tempVal}°</span>
+            </div>
+            <svg viewBox="0 0 180 56" style={{ width: '100%', height: 48 }}>
+              <path d="M 12 50 Q 90 -8 168 50" fill="none" stroke={hexToRgba(cfg.accentColorHex, 0.55)} strokeWidth="2.5" strokeDasharray="4 3" />
+              <circle cx="96" cy="18" r="6" fill={cfg.accentColorHex} />
+            </svg>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 8.5 * scale, fontWeight: 800, color: cfg.subtextColorHex }}>
+              <span>☀ 07:45</span>
+              <span style={{ color: cfg.textColorHex }}>ВЕТЕР 4 М/С · УФ 2</span>
+              <span>☾ 16:30</span>
+            </div>
+          </div>
+        );
+      }
+
+      case 'weather_duo_giant': {
+        const tempVal = cfg.useCelsius ? cfg.weatherTempC : Math.round((cfg.weatherTempC * 9) / 5 + 32);
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
+            <span style={{ fontSize: 9.5 * scale, fontWeight: 900, color: cfg.accentColorHex }}>{cfg.weatherCity.toUpperCase()}</span>
+            <span style={{ fontSize: 44 * scale, fontWeight: 900, fontStyle: 'italic', lineHeight: 0.9, letterSpacing: -2, color: cfg.textColorHex }}>
+              {tempVal > 0 ? `+${tempVal}` : tempVal}°
+            </span>
+            <span style={{ fontSize: 10 * scale, fontWeight: 700, color: cfg.subtextColorHex }}>Снегопад · Ощущ. {tempVal - 3}°</span>
+          </div>
+        );
+      }
+
+      case 'photo_film_strip': {
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', gap: 4 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              {Array.from({ length: 9 }).map((_, i) => (
+                <span key={i} style={{ width: 12, height: 7, borderRadius: 2, background: 'rgba(255,255,255,0.22)' }} />
+              ))}
+            </div>
+            <div style={{ flex: 1, borderRadius: 8, position: 'relative', overflow: 'hidden', ...getArtworkBg(cfg) }}>
+              <span style={{ position: 'absolute', left: 7, bottom: 4, fontSize: 8.5 * scale, fontFamily: 'monospace', fontWeight: 800, color: cfg.accentColorHex, textShadow: '0 1px 4px #000' }}>
+                {cfg.photoCaption || 'KROMA 400 // 24A'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              {Array.from({ length: 9 }).map((_, i) => (
+                <span key={i} style={{ width: 12, height: 7, borderRadius: 2, background: 'rgba(255,255,255,0.22)' }} />
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      case 'photo_vinyl_sleeve': {
+        const sz = compact ? 74 : 92;
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
+            <div style={{ position: 'relative', height: sz, display: 'flex', alignItems: 'center' }}>
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 4,
+                  width: sz * 0.9,
+                  height: sz * 0.9,
+                  borderRadius: '50%',
+                  background: '#090B10',
+                  border: '2px solid rgba(255,255,255,0.16)',
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                <span style={{ width: 18, height: 18, borderRadius: '50%', background: cfg.accentColorHex }} />
+              </div>
+              <div
+                style={{
+                  position: 'relative',
+                  width: sz,
+                  height: sz,
+                  borderRadius: 10,
+                  boxShadow: '4px 0 14px rgba(0,0,0,0.5)',
+                  ...getArtworkBg(cfg),
+                }}
+              />
+            </div>
+            <div style={{ fontSize: 9.5 * scale, fontWeight: 900, color: cfg.textColorHex, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {cfg.photoCaption || 'SYNTHWAVE LP'}
+            </div>
+          </div>
+        );
+      }
+
+      case 'countdown_ring': {
+        const target = new Date(cfg.eventDateIso || '2027-01-01');
+        const rawDays = Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        const days = cfg.countUpMode ? Math.abs(rawDays) : Math.max(0, rawDays);
+        const pct = Math.max(10, Math.min(100, Math.round((1 - Math.min(365, days) / 365) * 100)));
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', height: '100%' }}>
+            <ArcGauge pct={pct} size={compact ? 70 : 84} stroke={7} accent={cfg.accentColorHex}>
+              <div style={{ textAlign: 'center', lineHeight: 1 }}>
+                <div style={{ fontSize: 18 * scale, fontWeight: 900, color: cfg.textColorHex }}>{days}</div>
+                <div style={{ fontSize: 7.5 * scale, fontWeight: 800, color: cfg.accentColorHex }}>ДНЕЙ</div>
+              </div>
+            </ArcGauge>
+            <div style={{ fontSize: 9.5 * scale, fontWeight: 800, color: cfg.subtextColorHex, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
+              {cfg.eventTitle || 'Событие'}
+            </div>
+          </div>
+        );
+      }
+
+      case 'countdown_board': {
+        const target = new Date(cfg.eventDateIso || '2027-01-15');
+        const diffMin = Math.max(0, Math.floor(Math.abs(target.getTime() - now.getTime()) / 60000));
+        const d = Math.floor(diffMin / 1440);
+        const h = Math.floor((diffMin % 1440) / 60);
+        const m = diffMin % 60;
+        const cells = [
+          { lbl: 'ДНИ', v: String(d).padStart(2, '0') },
+          { lbl: 'ЧАСЫ', v: String(h).padStart(2, '0') },
+          { lbl: 'МИН', v: String(m).padStart(2, '0') },
+        ];
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', gap: 6 }}>
+            <div style={{ fontSize: 9.5 * scale, fontWeight: 900, color: cfg.accentColorHex }}>
+              {(cfg.eventTitle || 'ПРЕМЬЕРА').toUpperCase()}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7, flex: 1 }}>
+              {cells.map((c) => (
+                <div key={c.lbl} style={{ background: 'rgba(20,25,38,0.75)', borderRadius: 11, border: '1px solid rgba(255,255,255,0.1)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                  <span style={{ fontSize: 21 * scale, fontWeight: 900, color: cfg.textColorHex }}>{c.v}</span>
+                  <span style={{ fontSize: 7.5 * scale, fontWeight: 800, color: cfg.subtextColorHex }}>{c.lbl}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      case 'quote_terminal': {
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: 5 }}>
+                <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#EF4444' }} />
+                <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#F59E0B' }} />
+                <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#10B981' }} />
+              </div>
+              <span style={{ fontSize: 8.5 * scale, fontFamily: 'monospace', color: cfg.subtextColorHex }}>{cfg.quoteAuthor || 'notes://focus.md'}</span>
+            </div>
+            <div style={{ fontSize: 11 * scale, fontFamily: 'monospace', color: cfg.textColorHex, lineHeight: 1.35 }}>
+              &gt; {applyCase(cfg.quoteText)}
+            </div>
+            <div style={{ fontSize: 8.5 * scale, fontFamily: 'monospace', fontWeight: 800, color: cfg.accentColorHex }}>
+              READY · {hh}:{mm} ▋
+            </div>
+          </div>
+        );
+      }
+
+      case 'quote_habit_week': {
+        const days = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
+        const curDow = ((now.getDay() + 6) % 7) + 1;
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
+            <div>
+              <div style={{ fontSize: 9 * scale, fontWeight: 900, color: cfg.accentColorHex }}>{cfg.quoteAuthor || '🔥 СЕРИЯ: 12 ДНЕЙ'}</div>
+              <div style={{ fontSize: 12.5 * scale, fontWeight: 800, color: cfg.textColorHex, marginTop: 2 }}>{cfg.quoteText || 'Ежедневный фокус'}</div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              {days.map((d, idx) => {
+                const done = idx + 1 <= curDow;
+                return (
+                  <div
+                    key={d}
+                    style={{
+                      width: compact ? 22 : 26,
+                      height: compact ? 22 : 26,
+                      borderRadius: '50%',
+                      background: done ? cfg.accentColorHex : 'rgba(255,255,255,0.12)',
+                      color: done ? '#090A0F' : cfg.subtextColorHex,
+                      display: 'grid',
+                      placeItems: 'center',
+                      fontSize: 8 * scale,
+                      fontWeight: 900,
+                    }}
+                  >
+                    {d}
+                  </div>
+                );
+              })}
             </div>
           </div>
         );
@@ -1215,8 +1629,19 @@ export function WidgetRenderer({ config, now, telemetry, compact = false, onTogg
         ...surfaceStyle,
       }}
     >
-      {cfg.bgMode === 'PHOTO' && cfg.bgDimming > 0.01 && (
-        <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${cfg.bgDimming})`, pointerEvents: 'none' }} />
+      {hasCustomPhoto && cfg.bgMode !== 'PHOTO' && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            ...getArtworkBg(cfg),
+            zIndex: 0,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+      {(cfg.bgMode === 'PHOTO' || hasCustomPhoto) && cfg.bgDimming > 0.01 && (
+        <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${cfg.bgDimming})`, zIndex: 0, pointerEvents: 'none' }} />
       )}
       {cfg.cardStyle === 'INNER_FRAME' && (
         <div

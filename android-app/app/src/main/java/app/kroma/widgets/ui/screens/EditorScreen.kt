@@ -280,7 +280,66 @@ private fun BackgroundTabContent(
     onChange: (WidgetConfig) -> Unit,
     onPickGalleryPhoto: () -> Unit
 ) {
-    EditorSectionTitle("Режим фона (включая Liquid Glass)")
+    // Universal Custom Background block available in ANY widget template or style!
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(KromaPalette.OriginCyan.copy(alpha = 0.11f))
+            .border(1.dp, KromaPalette.OriginCyan.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "🖼 Свой фон в это оформление",
+            color = KromaPalette.OriginCyan,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Text(
+            text = if (cfg.photoPath.isNotBlank())
+                "Активен ваш пользовательский фон (работает и в режиме Фото, и под слоем Liquid Glass)."
+            else
+                "Загрузите любое фото или обои из галереи в этот виджет в 1 касание.",
+            color = KromaPalette.TextMuted,
+            fontSize = 11.sp
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = onPickGalleryPhoto,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = KromaPalette.OriginCyan,
+                    contentColor = Color(0xFF08090C)
+                ),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = if (cfg.photoPath.isBlank()) "Выбрать свой фон из галереи" else "Заменить свой фон",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                )
+            }
+            if (cfg.photoPath.isNotBlank()) {
+                OutlinedButton(
+                    onClick = { onChange(cfg.copy(photoPath = "", bgMode = BgMode.LIQUID_GLASS)) },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Убрать", color = KromaPalette.TextPrimary, fontSize = 12.sp)
+                }
+            }
+        }
+        if (cfg.photoPath.isNotBlank() || cfg.bgMode == BgMode.PHOTO) {
+            EditorSectionTitle("Затемнение фона под текстом: ${(cfg.bgDimming * 100).toInt()}%")
+            Slider(
+                value = cfg.bgDimming,
+                onValueChange = { onChange(cfg.copy(bgDimming = it)) },
+                valueRange = 0f..0.75f
+            )
+        }
+    }
+
+    EditorSectionTitle("Режим поверхности (включая Liquid Glass поверх вашего фона)")
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -296,39 +355,18 @@ private fun BackgroundTabContent(
         }
     }
 
-    if (cfg.bgMode == BgMode.PHOTO || cfg.category == WidgetCategory.PHOTO) {
-        EditorSectionTitle("Изображение (Галерея или Арт)")
-        Button(
-            onClick = onPickGalleryPhoto,
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = KromaPalette.OriginCyan,
-                contentColor = Color(0xFF08090C)
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Выбрать своё фото из галереи телефона", fontWeight = FontWeight.Bold)
+    EditorSectionTitle("Встроенные арт-фоны (если не выбран свой файл)")
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        PresetCatalog.artworkOptions.forEach { (artId, title) ->
+            SelectPill(
+                label = title,
+                selected = cfg.photoPath.isBlank() && cfg.bgMode == BgMode.PHOTO && cfg.photoArtworkId == artId,
+                onClick = { onChange(cfg.copy(bgMode = BgMode.PHOTO, photoPath = "", photoArtworkId = artId)) }
+            )
         }
-
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            PresetCatalog.artworkOptions.forEach { (artId, title) ->
-                SelectPill(
-                    label = title,
-                    selected = cfg.photoPath.isBlank() && cfg.photoArtworkId == artId,
-                    onClick = { onChange(cfg.copy(photoPath = "", photoArtworkId = artId)) }
-                )
-            }
-        }
-
-        EditorSectionTitle("Затемнение фото: ${(cfg.bgDimming * 100).toInt()}%")
-        Slider(
-            value = cfg.bgDimming,
-            onValueChange = { onChange(cfg.copy(bgDimming = it)) },
-            valueRange = 0f..0.75f
-        )
     }
 
     if (cfg.bgMode == BgMode.PATTERN) {
@@ -632,9 +670,13 @@ private fun DataContentTab(
 
     EditorSectionTitle("Шаблон внутри категории")
     val allStyles = listOf(
+        "pure_backdrop" to "Чистый Фон (без текста)",
         "stacked_duo_clock" to "Дуотон Часы (2 яруса)",
-        "frosted_ring_status" to "Кольцо Стекло + Дата",
+        "clock_word_ru" to "Словесные Часы",
+        "clock_orbital_rings" to "Орбитальные Кольца",
         "origin_liquid_clock" to "Origin Liquid Часы",
+        "origin_music_vinyl" to "Origin Винил Плеер",
+        "origin_zen_sphere" to "Origin Сфера Фокус",
         "atomic_capsule" to "Atomic Капсула",
         "origin_vibe_badge" to "Origin Стикер",
         "digital_bento" to "Bento Цифровые",
@@ -642,13 +684,27 @@ private fun DataContentTab(
         "analog_swiss" to "Аналоговые",
         "dot_matrix" to "Dot Matrix",
         "xpanel_command" to "X-Panel Центр",
+        "xpanel_equalizer" to "X-Panel LED Спектр",
+        "battery_ecosystem" to "Экосистема 4 Заряда",
+        "frosted_ring_status" to "Кольцо Стекло + Дата",
         "battery_radial" to "Заряд Кольцо",
         "calendar_month" to "Календарь Месяц",
         "calendar_card" to "Дата + Неделя",
+        "calendar_agenda" to "Расписание Таймлайн",
+        "calendar_year_dots" to "Матрица 365 Точек",
         "weather_forecast" to "Метео Прогноз",
+        "weather_sun_arc" to "Солнечная Дуга",
+        "weather_duo_giant" to "Погода Дуотон",
         "photo_polaroid" to "Polaroid Рамка",
+        "photo_film_strip" to "Киноплёнка 35mm",
+        "photo_vinyl_sleeve" to "Винил Обложка",
+        "photo_frame" to "Арт-Рамка",
         "countdown_event" to "Обратный Отсчёт",
+        "countdown_ring" to "Кольцо Отсчёта",
+        "countdown_board" to "Табло Дни:Часы:Мин",
         "quote_editorial" to "Цитата",
+        "quote_terminal" to "Окно Terminal",
+        "quote_habit_week" to "Трекер Привычек",
         "notes_checklist" to "Чек-лист"
     )
     Row(
@@ -740,7 +796,7 @@ private fun DataContentTab(
     }
 
     // Countdown controls
-    if (cfg.templateStyle == "countdown_event") {
+    if (cfg.templateStyle.startsWith("countdown")) {
         EditorSectionTitle("Событие и Дата (ГГГГ-ММ-ДД)")
         OutlinedTextField(
             value = cfg.eventTitle,
@@ -777,8 +833,12 @@ private fun DataContentTab(
         }
     }
 
-    // Quote / Vibe / Checklist controls
-    if (cfg.templateStyle == "quote_editorial" || cfg.templateStyle == "origin_vibe_badge") {
+    // Quote / Vibe / Music / Habit controls
+    if (cfg.templateStyle.startsWith("quote") ||
+        cfg.templateStyle == "origin_vibe_badge" ||
+        cfg.templateStyle == "origin_music_vinyl" ||
+        cfg.templateStyle == "origin_zen_sphere"
+    ) {
         EditorSectionTitle("Текст цитаты / стикера")
         OutlinedTextField(
             value = cfg.quoteText,
